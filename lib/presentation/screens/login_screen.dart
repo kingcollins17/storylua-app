@@ -32,6 +32,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   Future<void> _submit() async {
     if (!(_formKey.currentState?.validate() ?? false)) {
+      context.showComicToast(
+        message: 'Please fill in all required fields',
+        type: ComicMessageType.error,
+      );
       return;
     }
 

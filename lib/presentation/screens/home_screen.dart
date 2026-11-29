@@ -1,23 +1,27 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app_router.dart';
 import '../../core/design/design.dart';
 import '../../core/extensions/context_extensions.dart';
+import '../../core/extensions/error_extensions.dart';
+import '../../core/models/models.dart';
+import '../controllers/stories_controller.dart';
 
 /// Main home screen for StoryLua, adapted to a bold neo-brutalist comic-book
-/// layout with sharp ink-bordered panels, teal category cards, and yellow CTAs.
-class HomeScreen extends StatefulWidget {
+/// layout with sharp ink-bordered panels, teal story cards, and yellow CTAs.
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends ConsumerState<HomeScreen> {
   int _selectedFilter = 0;
 
-  static const List<String> _filters = <String>[
+  static const List<String> _filters = [
     'All',
     'Manga',
     'Superhero',
@@ -25,27 +29,40 @@ class _HomeScreenState extends State<HomeScreen> {
     'Fantasy',
   ];
 
-  static const List<({String title, String subtitle})> _categories =
-      <({String title, String subtitle})>[
-    (title: 'Fantasy', subtitle: '(317 AI prompts)'),
-    (title: 'Science-Fiction', subtitle: '(209 AI prompts)'),
-    (title: 'Superhero', subtitle: '(184 AI prompts)'),
-    (title: 'Horror & Mystery', subtitle: '(129 AI prompts)'),
-    (title: 'For kids', subtitle: '(701 AI prompts)'),
-  ];
-
   void _showFeedback(String message) {
     context.showComicToast(message: message);
   }
 
+  void _openStory(StoryBrief story) {
+    final storyId = story.id;
+    if (storyId == null || storyId.isEmpty) return;
+
+    context.pushNamed(
+      AppRoutes.studioName,
+      pathParameters: {'storyId': storyId},
+    );
+  }
+
+  Future<void> _refreshStories() {
+    return ref.read(storiesControllerProvider.notifier).refresh(
+      onError: (error) {
+        if (!mounted) return;
+        context.showComicFlushbar(
+          message: error.toString(),
+          type: ComicMessageType.error,
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final TextTheme textTheme = Theme.of(context).textTheme;
+    final textTheme = Theme.of(context).textTheme;
+    final storiesAsync = ref.watch(storiesControllerProvider);
 
     return Scaffold(
       body: Stack(
-        children: <Widget>[
-          // Subtle decorative comic pop circles in the background
+        children: [
           const Positioned(
             right: -28,
             top: 260,
@@ -57,56 +74,58 @@ class _HomeScreenState extends State<HomeScreen> {
             child: _PopCircle(size: 64, color: AppColors.comicCoral),
           ),
           Column(
-            children: <Widget>[
+            children: [
               _ComicHeaderSection(
                 filters: _filters,
                 selectedFilter: _selectedFilter,
-                onFilterTap: (int index) =>
-                    setState(() => _selectedFilter = index),
+                onFilterTap: (index) => setState(() => _selectedFilter = index),
                 onSearchTap: () => _showFeedback('Search comics & prompts'),
                 onSettingsTap: () => context.push(AppRoutes.settings),
               ),
               Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      SizedBox(
-                        width: double.infinity,
-                        child: ComicPillButton(
-                          label: 'Create New Comic',
-                          icon: Icons.auto_awesome_outlined,
-                          backgroundColor: AppColors.comicYellow,
-                          foregroundColor: AppColors.inkBlack,
-                          onPressed: () => context.push(AppRoutes.studio),
-                        ),
-                      ),
-                      const SizedBox(height: 22),
-                      Text(
-                        'Categories',
-                        style: textTheme.headlineMedium?.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      ...List<Widget>.generate(_categories.length, (int index) {
-                        final ({String title, String subtitle}) category =
-                            _categories[index];
-                        return Padding(
-                          padding: EdgeInsets.only(
-                            bottom: index == _categories.length - 1 ? 0 : 12,
+                child: RefreshIndicator(
+                  onRefresh: _refreshStories,
+                  child: SingleChildScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SizedBox(
+                          width: double.infinity,
+                          child: ComicPillButton(
+                            label: 'Create New Comic',
+                            icon: Icons.auto_awesome_outlined,
+                            backgroundColor: AppColors.comicYellow,
+                            foregroundColor: AppColors.inkBlack,
+                            onPressed: () =>
+                                context.push(AppRoutes.createStory),
                           ),
-                          child: _ComicCategoryCard(
-                            title: category.title,
-                            subtitle: category.subtitle,
-                            onTap: () => _showFeedback(
-                              'Opening ${category.title} templates',
+                        ),
+                        const SizedBox(height: 22),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Your Stories',
+                              style: textTheme.headlineMedium?.copyWith(
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
-                          ),
-                        );
-                      }),
-                    ],
+                            _CircleIconButton(
+                              icon: Icons.refresh_rounded,
+                              onTap: _refreshStories,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        _StoriesSection(
+                          storiesAsync: storiesAsync,
+                          onStoryTap: _openStory,
+                          onRetry: _refreshStories,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -114,6 +133,92 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _StoriesSection extends StatelessWidget {
+  const _StoriesSection({
+    required this.storiesAsync,
+    required this.onStoryTap,
+    required this.onRetry,
+  });
+
+  final AsyncValue<List<StoryBrief>> storiesAsync;
+  final ValueChanged<StoryBrief> onStoryTap;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return storiesAsync.when(
+      loading: () => const Padding(
+        padding: EdgeInsets.symmetric(vertical: 32),
+        child: Center(child: CircularProgressIndicator()),
+      ),
+      error: (error, _) => ComicPanel(
+        padding: const EdgeInsets.all(16),
+        shadowOffset: const Offset(4, 4),
+        child: Column(
+          children: [
+            Text(
+              error.toReadableError(),
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+            const SizedBox(height: 12),
+            ComicPillButton(
+              label: 'Retry',
+              onPressed: onRetry,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            ),
+          ],
+        ),
+      ),
+      data: (stories) {
+        if (stories.isEmpty) {
+          return ComicPanel(
+            padding: const EdgeInsets.all(20),
+            shadowOffset: const Offset(4, 4),
+            child: Column(
+              children: [
+                const Icon(
+                  Icons.auto_stories_outlined,
+                  size: 30,
+                  color: AppColors.comicTeal,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'No stories yet',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w900,
+                      ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Tap "Create New Comic" above to start your first story.',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
+          );
+        }
+
+        return Column(
+          children: List.generate(stories.length, (index) {
+            final story = stories[index];
+            return Padding(
+              padding: EdgeInsets.only(
+                bottom: index == stories.length - 1 ? 0 : 12,
+              ),
+              child: _StoryCard(
+                story: story,
+                onTap: () => onStoryTap(story),
+              ),
+            );
+          }),
+        );
+      },
     );
   }
 }
@@ -135,13 +240,12 @@ class _ComicHeaderSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool isDark = Theme.of(context).brightness == Brightness.dark;
-    final Color borderColor =
-        isDark ? AppColors.chalkWhite : AppColors.inkBlack;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final borderColor = isDark ? AppColors.chalkWhite : AppColors.inkBlack;
 
     return Stack(
       clipBehavior: Clip.none,
-      children: <Widget>[
+      children: [
         Container(
           width: double.infinity,
           margin: const EdgeInsets.only(bottom: 22),
@@ -156,10 +260,10 @@ class _ComicHeaderSection extends StatelessWidget {
             bottom: false,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
+              children: [
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: <Widget>[
+                  children: [
                     ComicPanel(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 12,
@@ -169,7 +273,7 @@ class _ComicHeaderSection extends StatelessWidget {
                       color: AppColors.panelSurface,
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
+                        children: [
                           const Icon(
                             Icons.bolt_rounded,
                             size: 16,
@@ -205,7 +309,7 @@ class _ComicHeaderSection extends StatelessWidget {
                     ),
                     shadowOffset: const Offset(4, 4),
                     child: Column(
-                      children: <Widget>[
+                      children: [
                         Text(
                           'StoryLua Comics',
                           style: Theme.of(context)
@@ -238,7 +342,7 @@ class _ComicHeaderSection extends StatelessWidget {
           right: 16,
           bottom: 2,
           child: Row(
-            children: <Widget>[
+            children: [
               ComicPanel(
                 padding: const EdgeInsets.all(9),
                 shadowOffset: const Offset(3, 3),
@@ -258,8 +362,8 @@ class _ComicHeaderSection extends StatelessWidget {
                     scrollDirection: Axis.horizontal,
                     itemCount: filters.length,
                     separatorBuilder: (_, __) => const SizedBox(width: 8),
-                    itemBuilder: (BuildContext context, int index) {
-                      final bool isSelected = index == selectedFilter;
+                    itemBuilder: (context, index) {
+                      final isSelected = index == selectedFilter;
                       return ComicPanel(
                         color: isSelected
                             ? AppColors.comicYellow
@@ -295,32 +399,37 @@ class _ComicHeaderSection extends StatelessWidget {
   }
 }
 
-class _ComicCategoryCard extends StatelessWidget {
-  const _ComicCategoryCard({
-    required this.title,
-    required this.subtitle,
+class _StoryCard extends StatelessWidget {
+  const _StoryCard({
+    required this.story,
     required this.onTap,
   });
 
-  final String title;
-  final String subtitle;
+  final StoryBrief story;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final title = (story.title != null && story.title!.trim().isNotEmpty)
+        ? story.title!.trim()
+        : 'Untitled Story';
+    final subtitle = _buildSubtitle(story);
+
     return ComicPanel(
       color: AppColors.comicTeal,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       shadowOffset: const Offset(4, 4),
       onTap: onTap,
       child: Row(
-        children: <Widget>[
+        children: [
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
+              children: [
                 Text(
                   title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
                         color: AppColors.panelSurface,
                         fontWeight: FontWeight.w800,
@@ -329,6 +438,8 @@ class _ComicCategoryCard extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: AppColors.panelSurface.withValues(alpha: 0.9),
                         fontWeight: FontWeight.w600,
@@ -337,6 +448,7 @@ class _ComicCategoryCard extends StatelessWidget {
               ],
             ),
           ),
+          const SizedBox(width: 12),
           _CircleIconButton(
             icon: Icons.arrow_forward_rounded,
             onTap: onTap,
@@ -344,6 +456,15 @@ class _ComicCategoryCard extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  static String _buildSubtitle(StoryBrief story) {
+    if (story.initialIdea != null && story.initialIdea!.trim().isNotEmpty) {
+      return story.initialIdea!.trim();
+    }
+    final mode = story.creationMode?.name ?? 'guided';
+    final stage = story.currentStage?.name ?? 'discovery';
+    return '$mode • $stage';
   }
 }
 
@@ -358,8 +479,9 @@ class _CircleIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return ComicPressable(
       onTap: onTap,
+      shadowOffset: const Offset(2, 2),
       child: Container(
         width: 34,
         height: 34,
@@ -393,7 +515,7 @@ class _PopCircle extends StatelessWidget {
           color: color,
           shape: BoxShape.circle,
           border: Border.all(color: AppColors.inkBlack, width: 2),
-          boxShadow: const <BoxShadow>[
+          boxShadow: const [
             BoxShadow(
               color: AppColors.inkBlack,
               offset: Offset(3, 3),

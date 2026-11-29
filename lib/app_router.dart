@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'core/local_storage_service.dart';
 import 'presentation/controllers/auth_controller.dart';
 import 'presentation/screens/comic_studio_screen.dart';
+import 'presentation/screens/create_story_screen.dart';
 import 'presentation/screens/home_screen.dart';
 import 'presentation/screens/login_screen.dart';
 import 'presentation/screens/register_screen.dart';
@@ -21,7 +22,10 @@ abstract final class AppRoutes {
   static const String register = '/register';
   static const String registerName = 'register';
 
-  static const String studio = '/studio';
+  static const String createStory = '/create-story';
+  static const String createStoryName = 'createStory';
+
+  static const String studio = '/studio/:storyId';
   static const String studioName = 'studio';
 
   static const String settings = '/settings';
@@ -46,7 +50,9 @@ class AppRouter {
       initialLocation: AppRoutes.home,
       debugLogDiagnostics: true,
       redirect: (BuildContext context, GoRouterState state) async {
-        if (state.matchedLocation == AppRoutes.studio) {
+        final needsAuth = state.matchedLocation.startsWith('/studio') ||
+            state.matchedLocation == AppRoutes.createStory;
+        if (needsAuth) {
           final dynamic token =
               await storage.get(AuthController.accessTokenKey);
           if (token is! String || token.isEmpty) {
@@ -75,10 +81,22 @@ class AppRouter {
               const RegisterScreen(),
         ),
         GoRoute(
+          path: AppRoutes.createStory,
+          name: AppRoutes.createStoryName,
+          builder: (BuildContext context, GoRouterState state) =>
+              const CreateStoryScreen(),
+        ),
+        GoRoute(
           path: AppRoutes.studio,
           name: AppRoutes.studioName,
-          builder: (BuildContext context, GoRouterState state) =>
-              const ComicStudioScreen(),
+          builder: (BuildContext context, GoRouterState state) {
+            final storyId = state.pathParameters['storyId'] ?? '';
+            final initialQuery = state.uri.queryParameters['initialQuery'];
+            return ComicStudioScreen(
+              storyId: storyId,
+              initialQuery: initialQuery,
+            );
+          },
         ),
         GoRoute(
           path: AppRoutes.settings,

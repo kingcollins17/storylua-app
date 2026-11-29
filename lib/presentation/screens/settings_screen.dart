@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:storylua/core/extensions/object_extensions.dart';
 
 import '../../app_router.dart';
 import '../../core/design/design.dart';
@@ -24,8 +25,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final AsyncValue<User?> authState = ref.watch(authControllerProvider);
-    final User? user = authState.value;
+    final authState = ref.watch(authControllerProvider);
+    final User? user = authState.value?..toJson().debugLog();
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final Color borderColor =
         isDark ? AppColors.chalkWhite : AppColors.inkBlack;
@@ -202,14 +203,39 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ComicPillButton(
                     label: 'Clear Local Cache',
                     icon: Icons.delete_outline_rounded,
-                    backgroundColor: AppColors.comicRed,
-                    foregroundColor: AppColors.panelSurface,
+                    backgroundColor: AppColors.comicYellow,
+                    foregroundColor: AppColors.inkBlack,
                     onPressed: () async {
                       await ref.read(localStorageServiceProvider).clear();
                       if (!context.mounted) return;
                       context.showSuccessMessage('Local cache cleared!');
                     },
                   ),
+                  if (user != null) ...<Widget>[
+                    const SizedBox(height: 12),
+                    ComicPillButton(
+                      label: 'Log out',
+                      icon: Icons.logout_rounded,
+                      backgroundColor: AppColors.comicRed,
+                      foregroundColor: AppColors.panelSurface,
+                      onPressed: () {
+                        ref.read(authControllerProvider.notifier).logout(
+                              onSuccess: () {
+                                if (!context.mounted) return;
+                                context.showSuccessMessage('Logged out!');
+                                context.go(AppRoutes.login);
+                              },
+                              onError: (Object err) {
+                                if (!context.mounted) return;
+                                context.showErrorMessage(
+                                  err.toString(),
+                                  title: 'Logout Failed',
+                                );
+                              },
+                            );
+                      },
+                    ),
+                  ],
                 ],
               ),
             ),

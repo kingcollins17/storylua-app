@@ -2,7 +2,79 @@ import 'package:flutter/material.dart';
 
 import '../app_colors.dart';
 
-/// A comic-book panel container with a crisp ink outline and hard offset shadow.
+/// Reusable 3D press-down wrapper for any tappable neo-brutalist widget.
+///
+/// Translates the child down-right by [shadowOffset] while pressed so it feels
+/// pushed into the page. Use [ComicPressable.builder] when the child also needs
+/// `isPressed` to collapse its own [BoxShadow] offset to [Offset.zero].
+class ComicPressable extends StatefulWidget {
+  const ComicPressable({
+    super.key,
+    required Widget child,
+    this.onTap,
+    this.shadowOffset = const Offset(3, 3),
+    this.duration = const Duration(milliseconds: 70),
+  })  : _child = child,
+        _builder = null;
+
+  const ComicPressable.builder({
+    super.key,
+    required Widget Function(BuildContext context, bool isPressed) builder,
+    this.onTap,
+    this.shadowOffset = const Offset(3, 3),
+    this.duration = const Duration(milliseconds: 70),
+  })  : _builder = builder,
+        _child = null;
+
+  final Widget? _child;
+  final Widget Function(BuildContext context, bool isPressed)? _builder;
+  final VoidCallback? onTap;
+  final Offset shadowOffset;
+  final Duration duration;
+
+  @override
+  State<ComicPressable> createState() => _ComicPressableState();
+}
+
+class _ComicPressableState extends State<ComicPressable> {
+  bool _isPressed = false;
+
+  void _setPressed(bool value) {
+    if (_isPressed == value) return;
+    setState(() => _isPressed = value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isInteractive = widget.onTap != null;
+    final pressed = isInteractive && _isPressed;
+    final dx = pressed ? widget.shadowOffset.dx : 0.0;
+    final dy = pressed ? widget.shadowOffset.dy : 0.0;
+
+    final content = AnimatedContainer(
+      duration: widget.duration,
+      curve: Curves.easeOut,
+      transform: Matrix4.translationValues(dx, dy, 0),
+      child: widget._builder != null
+          ? widget._builder!(context, pressed)
+          : widget._child,
+    );
+
+    if (!isInteractive) return content;
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: widget.onTap,
+      onTapDown: (_) => _setPressed(true),
+      onTapUp: (_) => _setPressed(false),
+      onTapCancel: () => _setPressed(false),
+      child: content,
+    );
+  }
+}
+
+/// A comic-book panel container with a crisp ink outline, hard offset shadow,
+/// and a 3D press-down effect when [onTap] is provided.
 class ComicPanel extends StatelessWidget {
   const ComicPanel({
     super.key,
@@ -27,47 +99,29 @@ class ComicPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool isDark = Theme.of(context).brightness == Brightness.dark;
-    final Color borderColor =
-        isDark ? AppColors.chalkWhite : AppColors.inkBlack;
-    final Color shadowColor =
-        isDark ? AppColors.comicYellow : AppColors.inkBlack;
-    final Color resolvedColor =
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final borderColor = isDark ? AppColors.chalkWhite : AppColors.inkBlack;
+    final shadowColor = isDark ? AppColors.comicYellow : AppColors.inkBlack;
+    final resolvedColor =
         color ?? (isDark ? AppColors.noirSurface : AppColors.panelSurface);
 
-    final Widget panel = Container(
+    return _ComicPressableBox(
+      onTap: onTap,
       padding: padding,
-      decoration: BoxDecoration(
-        color: gradient == null ? resolvedColor : null,
-        gradient: gradient,
-        borderRadius: BorderRadius.circular(borderRadius),
-        border: Border.all(color: borderColor, width: borderWidth),
-        boxShadow: <BoxShadow>[
-          BoxShadow(
-            color: shadowColor,
-            offset: shadowOffset,
-          ),
-        ],
-      ),
+      color: gradient == null ? resolvedColor : null,
+      gradient: gradient,
+      borderRadius: borderRadius,
+      borderColor: borderColor,
+      borderWidth: borderWidth,
+      shadowColor: shadowColor,
+      shadowOffset: shadowOffset,
       child: child,
-    );
-
-    if (onTap == null) {
-      return panel;
-    }
-
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(borderRadius),
-        child: panel,
-      ),
     );
   }
 }
 
-/// A chunky comic-styled pill button with an ink border and hard drop shadow.
+/// A chunky comic-styled pill button with an ink border, hard drop shadow,
+/// and a tactile 3D press-down effect.
 class ComicPillButton extends StatelessWidget {
   const ComicPillButton({
     super.key,
@@ -79,6 +133,7 @@ class ComicPillButton extends StatelessWidget {
     this.padding = const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
     this.fontSize = 14,
     this.borderRadius = 0,
+    this.shadowOffset = const Offset(4, 4),
   });
 
   final String label;
@@ -89,47 +144,97 @@ class ComicPillButton extends StatelessWidget {
   final EdgeInsetsGeometry padding;
   final double fontSize;
   final double borderRadius;
+  final Offset shadowOffset;
 
   @override
   Widget build(BuildContext context) {
-    final bool isDark = Theme.of(context).brightness == Brightness.dark;
-    final Color borderColor =
-        isDark ? AppColors.chalkWhite : AppColors.inkBlack;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final borderColor = isDark ? AppColors.chalkWhite : AppColors.inkBlack;
 
-    return GestureDetector(
+    return _ComicPressableBox(
       onTap: onPressed,
-      child: Container(
-        padding: padding,
-        decoration: BoxDecoration(
-          color: backgroundColor,
-          borderRadius: BorderRadius.circular(borderRadius),
-          border: Border.all(color: borderColor, width: 2),
-          boxShadow: const <BoxShadow>[
-            BoxShadow(
-              color: AppColors.inkBlack,
-              offset: Offset(3, 3),
-            ),
+      padding: padding,
+      color: backgroundColor,
+      borderRadius: borderRadius,
+      borderColor: borderColor,
+      borderWidth: 2,
+      shadowColor: AppColors.inkBlack,
+      shadowOffset: shadowOffset,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: fontSize + 2, color: foregroundColor),
+            const SizedBox(width: 6),
           ],
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: <Widget>[
-            if (icon != null) ...<Widget>[
-              Icon(icon, size: fontSize + 2, color: foregroundColor),
-              const SizedBox(width: 6),
-            ],
-            Text(
-              label,
-              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    color: foregroundColor,
-                    fontSize: fontSize,
-                    fontWeight: FontWeight.w800,
-                  ),
-            ),
-          ],
-        ),
+          Text(
+            label,
+            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  color: foregroundColor,
+                  fontSize: fontSize,
+                  fontWeight: FontWeight.w800,
+                ),
+          ),
+        ],
       ),
+    );
+  }
+}
+
+class _ComicPressableBox extends StatelessWidget {
+  const _ComicPressableBox({
+    required this.child,
+    required this.padding,
+    required this.borderRadius,
+    required this.borderColor,
+    required this.borderWidth,
+    required this.shadowColor,
+    required this.shadowOffset,
+    this.color,
+    this.gradient,
+    this.onTap,
+  });
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final double borderRadius;
+  final Color borderColor;
+  final double borderWidth;
+  final Color shadowColor;
+  final Offset shadowOffset;
+  final Color? color;
+  final Gradient? gradient;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return ComicPressable.builder(
+      onTap: onTap,
+      shadowOffset: shadowOffset,
+      builder: (context, isPressed) {
+        return AnimatedContainer(
+          duration: const Duration(milliseconds: 70),
+          curve: Curves.easeOut,
+          padding: padding,
+          decoration: BoxDecoration(
+            color: color,
+            gradient: gradient,
+            borderRadius: BorderRadius.circular(borderRadius),
+            border: Border.all(
+              color: borderColor,
+              width: borderWidth,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: shadowColor,
+                offset: isPressed ? Offset.zero : shadowOffset,
+              ),
+            ],
+          ),
+          child: child,
+        );
+      },
     );
   }
 }
@@ -160,8 +265,7 @@ class ComicRibbonTag extends StatelessWidget {
         label.toUpperCase(),
         style: Theme.of(context).textTheme.labelSmall?.copyWith(
               color: foregroundColor,
-              fontSize: 10,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w800,
               letterSpacing: 0.6,
             ),
       ),

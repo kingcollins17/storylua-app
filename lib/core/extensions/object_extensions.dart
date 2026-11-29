@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:developer' as developer;
 
 import 'package:flutter/foundation.dart';
 
@@ -64,11 +65,14 @@ extension ObjectExtensions on Object? {
     }
   }
 
-  /// Logs [formatJson] to the terminal using [debugPrint] and records the
-  /// entry in [DebugCache].
+  /// Logs [formatJson] using `developer.log` and records the entry in
+  /// [DebugCache].
   void debugLog({DebugLevel level = DebugLevel.info}) {
     final String formatted = formatJson();
-    debugPrint('[${level.name.toUpperCase()}] $formatted');
+    developer.log(
+      formatted,
+      name: level.name.toUpperCase(),
+    );
     DebugCache.instance.add(
       DebugData(
         level: level,

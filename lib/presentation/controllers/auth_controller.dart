@@ -122,6 +122,23 @@ class AuthController extends AsyncNotifier<User?> {
     if (response.isError || response.data == null) throw Exception(response.detail ?? 'Something went wrong');
     return response.data!;
   }
+
+  /// Signs out the current user by removing the stored access token and
+  /// resetting auth state to `null`.
+  Future<void> logout({
+    void Function()? onSuccess,
+    void Function(Object error)? onError,
+  }) async {
+    state = const AsyncLoading<User?>();
+    try {
+      await ref.read(localStorageServiceProvider).delete(accessTokenKey);
+      state = const AsyncData<User?>(null);
+      onSuccess?.call();
+    } catch (error, stackTrace) {
+      state = AsyncError<User?>(error, stackTrace);
+      onError?.call(error.toReadableError());
+    }
+  }
 }
 
 /// Riverpod provider for [AuthController].

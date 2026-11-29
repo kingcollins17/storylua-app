@@ -34,17 +34,24 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
   Future<void> _submit() async {
     if (!(_formKey.currentState?.validate() ?? false)) {
+      context.showComicToast(
+        message: 'Please fill in all required fields',
+        type: ComicMessageType.error,
+      );
       return;
     }
 
-    final String fullName = _fullNameController.text.trim();
+    final String rawUsername = _fullNameController.text.trim();
+    final String formattedUsername = rawUsername.startsWith('@')
+        ? rawUsername
+        : '@$rawUsername';
     final String email = _emailController.text.trim();
     final String password = _passwordController.text;
 
     await ref.read(authControllerProvider.notifier).register(
-          fullName: fullName.isEmpty ? null : fullName,
-          email: email.isEmpty ? null : email,
-          password: password.isEmpty ? null : password,
+          fullName: formattedUsername,
+          email: email,
+          password: password,
           onSuccess: (_) {
             if (!mounted) return;
             context.showSuccessMessage('Account created!');
@@ -72,10 +79,17 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             ComicLabeledTextField(
-              label: 'Full name',
-              hintText: 'Enter your full name',
+              label: 'Username',
+              hintText: 'Enter your username',
+              prefixText: '@',
               controller: _fullNameController,
               textInputAction: TextInputAction.next,
+              validator: (String? value) {
+                if (value == null || value.trim().isEmpty) {
+                  return 'Please enter a username';
+                }
+                return null;
+              },
             ),
             const SizedBox(height: 16),
             ComicLabeledTextField(
@@ -84,6 +98,15 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               controller: _emailController,
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.next,
+              validator: (String? value) {
+                if (value == null || value.trim().isEmpty) {
+                  return 'Please enter your email';
+                }
+                if (!value.contains('@')) {
+                  return 'Please enter a valid email';
+                }
+                return null;
+              },
             ),
             const SizedBox(height: 16),
             ComicLabeledTextField(
@@ -92,6 +115,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               controller: _passwordController,
               obscureText: _obscurePassword,
               textInputAction: TextInputAction.done,
+              validator: (String? value) {
+                if (value == null || value.isEmpty) {
+                  return 'Please create a password';
+                }
+                return null;
+              },
               suffixIcon: IconButton(
                 icon: Icon(
                   _obscurePassword

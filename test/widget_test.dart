@@ -92,7 +92,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('StoryLua Comics'), findsOneWidget);
-    expect(find.text('Full name'), findsOneWidget);
+    expect(find.text('Username'), findsOneWidget);
+    expect(find.text('@'), findsOneWidget);
     expect(find.text('Your email'), findsOneWidget);
     expect(find.text('Password'), findsOneWidget);
     expect(find.text('Register'), findsOneWidget);
@@ -103,7 +104,7 @@ void main() {
   ) async {
     await tester.pumpWidget(
       const ProviderScope(
-        child: MaterialApp(home: ComicStudioScreen()),
+        child: MaterialApp(home: ComicStudioScreen(storyId: '')),
       ),
     );
     await tester.pumpAndSettle();
@@ -191,5 +192,32 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(ComicStudioScreen), findsOneWidget);
+  });
+
+  testWidgets('RegisterScreen validates empty fields and shows error toast', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          localStorageServiceProvider.overrideWithValue(
+            _InMemoryStorageService(),
+          ),
+        ],
+        child: const MaterialApp(home: RegisterScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Register'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Please fill in all required fields'), findsOneWidget);
+    expect(find.text('Please enter a username'), findsOneWidget);
+    expect(find.text('Please enter your email'), findsOneWidget);
+    expect(find.text('Please create a password'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
   });
 }

@@ -258,6 +258,7 @@ class ComicLabeledTextField extends StatelessWidget {
     this.textInputAction,
     this.validator,
     this.suffixIcon,
+    this.prefixText,
   });
 
   final String label;
@@ -268,6 +269,7 @@ class ComicLabeledTextField extends StatelessWidget {
   final TextInputAction? textInputAction;
   final String? Function(String?)? validator;
   final Widget? suffixIcon;
+  final String? prefixText;
 
   @override
   Widget build(BuildContext context) {
@@ -310,6 +312,20 @@ class ComicLabeledTextField extends StatelessWidget {
               filled: true,
               fillColor:
                   isDark ? AppColors.noirSurface : AppColors.panelSurface,
+              prefixIcon: prefixText == null
+                  ? null
+                  : Padding(
+                      padding: const EdgeInsets.only(left: 14, right: 4),
+                      child: Text(
+                        prefixText!,
+                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                      ),
+                    ),
+              prefixIconConstraints: prefixText == null
+                  ? null
+                  : const BoxConstraints(minWidth: 0, minHeight: 0),
               suffixIcon: suffixIcon,
               border: sharpBorder.copyWith(
                 borderSide: BorderSide(color: borderColor, width: 2),

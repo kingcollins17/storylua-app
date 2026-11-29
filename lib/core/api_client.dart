@@ -33,6 +33,70 @@ abstract class ApiClient {
   /// Returns the authenticated user's profile.
   @GET('/users/me')
   Future<BaseResponse<User>> getCurrentUser();
+
+  /// Creates a new story.
+  @POST('/stories')
+  Future<BaseResponse<StoryFull>> createStory(
+    @Body() StoryCreate request,
+  );
+
+  /// Lists stories owned by the current user.
+  @GET('/stories')
+  Future<BaseResponse<List<StoryBrief>>> listStories({
+    @Query('page') int page=1,
+    @Query('per_page') int perPage=20,
+  });
+
+  /// Fetches a full story by ID.
+  @GET('/stories/{story_id}')
+  Future<BaseResponse<StoryFull>> getStory(
+    @Path('story_id') String storyId,
+  );
+
+  /// Partially updates a story.
+  @PATCH('/stories/{story_id}')
+  Future<BaseResponse<StoryFull>> updateStory(
+    @Path('story_id') String storyId,
+    @Body() StoryUpdate request,
+  );
+
+  /// Deletes a story by ID.
+  @DELETE('/stories/{story_id}')
+  Future<BaseResponse<dynamic>> deleteStory(
+    @Path('story_id') String storyId,
+  );
+
+  /// Sends a chat message to the story AI agent.
+  @POST('/stories/{story_id}/chat')
+  Future<BaseResponse<StoryChatResponse>> chatWithStoryAi(
+    @Path('story_id') String storyId,
+    @Body() StoryChatRequest request,
+  );
+
+  /// Lists paginated conversation messages for a story.
+  @GET('/stories/{story_id}/messages')
+  Future<BaseResponse<PaginatedData<ConversationMessageRead>>>
+      listStoryMessages(
+    @Path('story_id') String storyId, {
+    @Query('page') int? page,
+    @Query('per_page') int? perPage,
+  });
+
+  /// Generates a character reference image for a story character.
+  @POST('/stories/{story_id}/characters/{character_id}/reference')
+  Future<BaseResponse<CharacterReferenceRead>> generateCharacterReference(
+    @Path('story_id') String storyId,
+    @Path('character_id') String characterId,
+    @Body() CharacterReferenceGenerateRequest request,
+  );
+
+  /// Renders a comic page for a story scene.
+  @POST('/stories/{story_id}/scenes/{scene_id}/page/render')
+  Future<BaseResponse<ComicPageFull>> renderComicPage(
+    @Path('story_id') String storyId,
+    @Path('scene_id') String sceneId,
+    @Body() ComicPageRenderRequest request,
+  );
 }
 
 

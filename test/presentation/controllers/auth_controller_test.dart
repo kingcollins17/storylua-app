@@ -235,4 +235,45 @@ void main() {
         );
     expect(capturedError, isNotNull);
   });
+
+  test('logout deletes accessToken, resets state to null, and calls onSuccess', () async {
+    await storage.add(AuthController.accessTokenKey, 'stored_jwt_token');
+
+    final Dio dio = Dio(BaseOptions(baseUrl: 'https://storylua-api.onrender.com/api/v1'))
+      ..httpClientAdapter = _StubAdapter(
+        (RequestOptions _) => ResponseBody.fromString(
+          jsonEncode(<String, dynamic>{
+            'detail': 'ok',
+            'statusCode': 200,
+            'data': <String, dynamic>{
+              'email': 'user@example.com',
+              'id': '123',
+            },
+          }),
+          200,
+          headers: <String, List<String>>{
+            Headers.contentTypeHeader: <String>[Headers.jsonContentType],
+          },
+        ),
+      );
+
+    final ProviderContainer container = ProviderContainer(
+      overrides: [
+        apiClientProvider.overrideWithValue(ApiClient(dio)),
+        localStorageServiceProvider.overrideWithValue(storage),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await container.read(authControllerProvider.future);
+
+    bool didLogout = false;
+    await container.read(authControllerProvider.notifier).logout(
+          onSuccess: () => didLogout = true,
+        );
+
+    expect(didLogout, isTrue);
+    expect(await storage.get(AuthController.accessTokenKey), isNull);
+    expect(container.read(authControllerProvider).value, isNull);
+  });
 }

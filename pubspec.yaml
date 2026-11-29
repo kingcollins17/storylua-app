@@ -44,6 +44,7 @@ dependencies:
   google_fonts: ^6.3.2
   hive: ^2.2.3
   hive_flutter: ^1.1.0
+  flutter_markdown_plus: ^1.0.7
 
 dev_dependencies:
   flutter_test:
@@ -59,6 +60,8 @@ dev_dependencies:
   freezed: ^3.2.3
   json_serializable: ^6.11.2
   retrofit_generator: ^10.2.0
+  flutter_launcher_icons: ^0.14.4
+  flutter_native_splash: ^2.4.7
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
