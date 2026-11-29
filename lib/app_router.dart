@@ -95,7 +95,7 @@ class AppRouter {
 
 /// Riverpod provider exposing the application [GoRouter] instance.
 final Provider<GoRouter> appRouterProvider = Provider<GoRouter>(
-  (Ref ref) => AppRouter.createRouter(ref.read(localStorageServiceProvider)),
+  (Ref ref) => AppRouter.createRouter(appStorage),
 );
 
 class _RouterErrorScreen extends StatelessWidget {

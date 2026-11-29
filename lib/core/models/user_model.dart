@@ -24,6 +24,10 @@ class User {
   @JsonKey(name: 'created_at')
   final DateTime? createdAt;
 
+
+  /// A user is still a guest if they have not updated their account with an email and name
+  bool get isGuest => email == null && fullName ==null;
+
   Map<String, dynamic> toJson() => _$UserToJson(this);
 }
 

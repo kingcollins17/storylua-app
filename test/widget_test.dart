@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:storylua/app_router.dart';
 import 'package:storylua/core/local_storage_service.dart';
 import 'package:storylua/main.dart';
 import 'package:storylua/presentation/controllers/auth_controller.dart';
@@ -151,12 +152,12 @@ void main() {
   testWidgets('Navigating to studio without accessToken redirects to LoginScreen', (
     WidgetTester tester,
   ) async {
+    final _InMemoryStorageService storage = _InMemoryStorageService();
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          localStorageServiceProvider.overrideWithValue(
-            _InMemoryStorageService(),
-          ),
+          localStorageServiceProvider.overrideWithValue(storage),
+          appRouterProvider.overrideWithValue(AppRouter.createRouter(storage)),
         ],
         child: const StoryluaApp(),
       ),
@@ -179,6 +180,7 @@ void main() {
       ProviderScope(
         overrides: [
           localStorageServiceProvider.overrideWithValue(storage),
+          appRouterProvider.overrideWithValue(AppRouter.createRouter(storage)),
         ],
         child: const StoryluaApp(),
       ),
