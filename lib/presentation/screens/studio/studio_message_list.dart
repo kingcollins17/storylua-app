@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -269,33 +271,59 @@ class _AiMarkdownContent extends StatelessWidget {
       height: 1.45,
     );
 
-    return MarkdownBody(
-      data: content,
-      selectable: true,
-      styleSheet: MarkdownStyleSheet.fromTheme(theme).copyWith(
-        p: baseBody,
-        strong: baseBody?.copyWith(fontWeight: FontWeight.w900),
-        listBullet: baseBody?.copyWith(fontWeight: FontWeight.w800),
-        h1: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
-        h2: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900),
-        h3: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w900),
-        blockquoteDecoration: BoxDecoration(
-          color: AppColors.panelSurfaceAlt,
-          border: Border(
-            left: BorderSide(color: AppColors.comicTeal, width: 3),
+    return SelectionArea(
+      child: MarkdownBody(
+        data: content,
+        styleSheet: MarkdownStyleSheet.fromTheme(theme).copyWith(
+          p: baseBody,
+          strong: baseBody?.copyWith(fontWeight: FontWeight.w900),
+          listBullet: baseBody?.copyWith(fontWeight: FontWeight.w800),
+          h1: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
+          h2: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900),
+          h3: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w900),
+          blockquoteDecoration: BoxDecoration(
+            color: AppColors.panelSurfaceAlt,
+            border: Border(
+              left: BorderSide(color: AppColors.comicTeal, width: 3),
+            ),
           ),
-        ),
-        codeblockDecoration: BoxDecoration(
-          color: AppColors.panelSurfaceAlt,
-          border: Border.all(color: AppColors.inkBlack, width: 1.5),
+          codeblockDecoration: BoxDecoration(
+            color: AppColors.panelSurfaceAlt,
+            border: Border.all(color: AppColors.inkBlack, width: 1.5),
+          ),
         ),
       ),
     );
   }
 }
 
-class _AgentTypingBubble extends StatelessWidget {
+class _AgentTypingBubble extends StatefulWidget {
   const _AgentTypingBubble();
+
+  @override
+  State<_AgentTypingBubble> createState() => _AgentTypingBubbleState();
+}
+
+class _AgentTypingBubbleState extends State<_AgentTypingBubble> {
+  static const List<String> _loadingPhrases = <String>[
+    'Thinking...',
+    'Working on it...',
+    'On it...',
+    'Crafting your story...',
+    'Cooking up ideas...',
+    'Putting pieces together...',
+    'Sketching out thoughts...',
+    'Brewing something good...',
+  ];
+
+  static final Random _random = Random();
+  late final String _phrase;
+
+  @override
+  void initState() {
+    super.initState();
+    _phrase = _loadingPhrases[_random.nextInt(_loadingPhrases.length)];
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -320,7 +348,7 @@ class _AgentTypingBubble extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           shadowOffset: const Offset(3, 3),
           child: Text(
-            'Structuring comic panels...',
+            _phrase,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   fontStyle: FontStyle.italic,
                   fontWeight: FontWeight.w700,

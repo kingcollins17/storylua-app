@@ -88,6 +88,8 @@ class ComicStudioController extends AsyncNotifier<ComicStudioState> {
     final fresh = await _fetchInitialState();
     _set(
       fresh.copyWith(
+        suggestedActions: current.suggestedActions,
+        activeJobs: current.activeJobs,
         isSendingMessage: current.isSendingMessage,
         isUpdatingStory: current.isUpdatingStory,
         isGeneratingReference: current.isGeneratingReference,
@@ -156,6 +158,8 @@ class ComicStudioController extends AsyncNotifier<ComicStudioState> {
         latest.copyWith(
           story: chatResponse.story ?? latest.story,
           conversations: updatedConversations,
+          suggestedActions: chatResponse.suggestedActions ?? const <String>[],
+          activeJobs: chatResponse.jobs ?? const <StoryJob>[],
           isSendingMessage: false,
           errorMessage: null,
         ),
@@ -318,6 +322,19 @@ class ComicStudioController extends AsyncNotifier<ComicStudioState> {
     } catch (error) {
       onError?.call(error.toReadableError());
     }
+  }
+
+  /// Removes a background job from [ComicStudioState.activeJobs].
+  void dismissJob(String jobId) {
+    final current = state.value;
+    if (current == null || current.activeJobs.isEmpty) return;
+    _set(
+      current.copyWith(
+        activeJobs: current.activeJobs
+            .where((job) => job.jobId != jobId)
+            .toList(growable: false),
+      ),
+    );
   }
 
   /// Clears any transient [ComicStudioState.errorMessage].

@@ -140,11 +140,115 @@ class StoryFull {
 }
 
 @JsonSerializable(explicitToJson: true)
+class StoryJob {
+  const StoryJob({
+    this.jobId,
+    this.jobType,
+    this.status,
+  });
+
+  factory StoryJob.fromJson(Map<String, dynamic> json) =>
+      _$StoryJobFromJson(json);
+
+  @JsonKey(name: 'job_id')
+  final String? jobId;
+
+  @JsonKey(name: 'job_type')
+  final String? jobType;
+
+  final String? status;
+
+  Map<String, dynamic> toJson() => _$StoryJobToJson(this);
+}
+
+/// Full status and result payload for a background AI job.
+@JsonSerializable(explicitToJson: true)
+class AIJobRead {
+  const AIJobRead({
+    this.id,
+    this.userId,
+    this.storyId,
+    this.jobType,
+    this.status,
+    this.inputPayload,
+    this.outputPayload,
+    this.errorMessage,
+    this.startedAt,
+    this.completedAt,
+    this.createdAt,
+    this.updatedAt,
+  });
+
+  factory AIJobRead.fromJson(Map<String, dynamic> json) =>
+      _$AIJobReadFromJson(json);
+
+  final String? id;
+
+  @JsonKey(name: 'user_id')
+  final String? userId;
+
+  @JsonKey(name: 'story_id')
+  final String? storyId;
+
+  /// Background job type (`JobType`).
+  ///
+  /// Possible values:
+  /// - `story_discovery`
+  /// - `concept_generation`
+  /// - `character_generation`
+  /// - `character_image`
+  /// - `outline_generation`
+  /// - `scene_generation`
+  /// - `storyboard_generation`
+  /// - `panel_image_generation`
+  /// - `panel_regeneration`
+  /// - `comic_render`
+  /// - `export`
+  @JsonKey(name: 'job_type')
+  final String? jobType;
+
+  /// Current job execution status (`JobStatus`).
+  ///
+  /// Possible values:
+  /// - `queued`
+  /// - `running`
+  /// - `succeeded`
+  /// - `failed`
+  /// - `cancelled`
+  final String? status;
+
+  @JsonKey(name: 'input_payload')
+  final Map<String, dynamic>? inputPayload;
+
+  @JsonKey(name: 'output_payload')
+  final Map<String, dynamic>? outputPayload;
+
+  @JsonKey(name: 'error_message')
+  final String? errorMessage;
+
+  @JsonKey(name: 'started_at')
+  final DateTime? startedAt;
+
+  @JsonKey(name: 'completed_at')
+  final DateTime? completedAt;
+
+  @JsonKey(name: 'created_at')
+  final DateTime? createdAt;
+
+  @JsonKey(name: 'updated_at')
+  final DateTime? updatedAt;
+
+  Map<String, dynamic> toJson() => _$AIJobReadToJson(this);
+}
+
+@JsonSerializable(explicitToJson: true)
 class StoryChatResponse {
   const StoryChatResponse({
     this.reply,
     this.mode,
     this.toolCallsMade,
+    this.jobs,
+    this.suggestedActions,
     this.story,
   });
 
@@ -156,6 +260,11 @@ class StoryChatResponse {
 
   @JsonKey(name: 'tool_calls_made')
   final List<String>? toolCallsMade;
+
+  final List<StoryJob>? jobs;
+
+  @JsonKey(name: 'suggested_actions')
+  final List<String>? suggestedActions;
 
   final StoryFull? story;
 

@@ -97,6 +97,13 @@ abstract class ApiClient {
     @Path('scene_id') String sceneId,
     @Body() ComicPageRenderRequest request,
   );
+
+  /// Fetches the current status, output payload, or error of a background AI job.
+  @GET('/stories/{story_id}/jobs/{job_id}')
+  Future<BaseResponse<AIJobRead>> getStoryAiJob(
+    @Path('story_id') String storyId,
+    @Path('job_id') String jobId,
+  );
 }
 
 

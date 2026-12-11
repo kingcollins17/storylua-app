@@ -174,15 +174,12 @@ class _CreateStoryScreenState extends ConsumerState<CreateStoryScreen> {
                       title: 'Advanced Mode',
                       subtitle:
                           'Full creative control with direct editing and faster AI execution.',
-                      badge: 'PRO',
+                      badge: 'COMING SOON',
                       icon: Icons.bolt_rounded,
                       accentColor: AppColors.comicPurple,
-                      isSelected: _selectedMode == CreationMode.advanced,
-                      onTap: isCreating
-                          ? null
-                          : () => setState(
-                                () => _selectedMode = CreationMode.advanced,
-                              ),
+                      isSelected: false,
+                      isDisabled: true,
+                      onTap: null,
                     ),
                     const SizedBox(height: 28),
                     SizedBox(
@@ -346,6 +343,7 @@ class _ModeOptionCard extends StatelessWidget {
     required this.accentColor,
     required this.isSelected,
     required this.onTap,
+    this.isDisabled = false,
   });
 
   final String title;
@@ -355,14 +353,26 @@ class _ModeOptionCard extends StatelessWidget {
   final Color accentColor;
   final bool isSelected;
   final VoidCallback? onTap;
+  final bool isDisabled;
 
   @override
   Widget build(BuildContext context) {
-    return ComicPanel(
-      onTap: onTap,
-      color: isSelected ? AppColors.comicYellow : null,
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final mutedColor = isDark ? AppColors.chalkMuted : AppColors.inkMuted;
+    final effectiveAccent = isDisabled ? mutedColor : accentColor;
+    final effectiveSelected = isSelected && !isDisabled;
+
+    final panel = ComicPanel(
+      onTap: isDisabled ? null : onTap,
+      color: effectiveSelected
+          ? AppColors.comicYellow
+          : (isDisabled
+              ? (isDark ? AppColors.noirSurface : Colors.grey.shade200)
+              : null),
       padding: const EdgeInsets.all(14),
-      shadowOffset: Offset(isSelected ? 4 : 2, isSelected ? 4 : 2),
+      shadowOffset: isDisabled
+          ? const Offset(1, 1)
+          : Offset(effectiveSelected ? 4 : 2, effectiveSelected ? 4 : 2),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -370,8 +380,11 @@ class _ModeOptionCard extends StatelessWidget {
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: accentColor,
-              border: Border.all(color: AppColors.inkBlack, width: 2),
+              color: effectiveAccent,
+              border: Border.all(
+                color: isDisabled ? mutedColor : AppColors.inkBlack,
+                width: 2,
+              ),
             ),
             child: Icon(icon, color: AppColors.panelSurface, size: 22),
           ),
@@ -386,7 +399,11 @@ class _ModeOptionCard extends StatelessWidget {
                       child: Text(
                         title,
                         style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                              color: isSelected ? AppColors.inkBlack : null,
+                              color: isDisabled
+                                  ? mutedColor
+                                  : (effectiveSelected
+                                      ? AppColors.inkBlack
+                                      : null),
                               fontWeight: FontWeight.w900,
                             ),
                       ),
@@ -394,7 +411,7 @@ class _ModeOptionCard extends StatelessWidget {
                     const SizedBox(width: 8),
                     ComicRibbonTag(
                       label: badge,
-                      backgroundColor: accentColor,
+                      backgroundColor: effectiveAccent,
                     ),
                   ],
                 ),
@@ -402,7 +419,9 @@ class _ModeOptionCard extends StatelessWidget {
                 Text(
                   subtitle,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: isSelected ? AppColors.inkBlack : null,
+                        color: isDisabled
+                            ? mutedColor
+                            : (effectiveSelected ? AppColors.inkBlack : null),
                       ),
                 ),
               ],
@@ -410,13 +429,18 @@ class _ModeOptionCard extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           Icon(
-            isSelected
+            effectiveSelected
                 ? Icons.radio_button_checked_rounded
                 : Icons.radio_button_off_rounded,
-            color: isSelected ? AppColors.inkBlack : null,
+            color: isDisabled
+                ? mutedColor
+                : (effectiveSelected ? AppColors.inkBlack : null),
           ),
         ],
       ),
     );
+
+    if (!isDisabled) return panel;
+    return Opacity(opacity: 0.6, child: panel);
   }
 }

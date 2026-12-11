@@ -6,8 +6,10 @@ import '../../app_router.dart';
 import '../../core/design/design.dart';
 import '../../core/extensions/context_extensions.dart';
 import '../../core/extensions/error_extensions.dart';
+import '../../core/models/models.dart';
 import '../controllers/comic_studio_controller.dart';
 import '../controllers/comic_studio_state.dart';
+import '../widgets/ai_job_status_banner.dart';
 import 'studio/comic_blueprint_sheet.dart';
 import 'studio/studio_composer.dart';
 import 'studio/studio_message_list.dart';
@@ -37,38 +39,40 @@ class _ComicStudioScreenState extends ConsumerState<ComicStudioScreen> {
   final TextEditingController _messageController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   bool _initialQuerySent = false;
-
-  static const List<String> _quickPrompts = <String>[
-    'Add a villain',
-    'Set neon city',
-    'Add Panel 2',
-    'Plot twist',
-  ];
+  bool _hasScrolledOnLoad = false;
 
   @override
   void initState() {
     super.initState();
-    _setupInitialQueryListener();
+    _setupStudioListener();
   }
 
-  void _setupInitialQueryListener() {
-    final query = widget.initialQuery?.trim();
-    if (widget.storyId.isEmpty || query == null || query.isEmpty) return;
+  void _setupStudioListener() {
+    if (widget.storyId.isEmpty) return;
 
+    final query = widget.initialQuery?.trim();
     ref.listenManual<AsyncValue<ComicStudioState>>(
       comicStudioControllerProvider(widget.storyId),
       (previous, next) {
-        if (_initialQuerySent || !next.hasValue) return;
-        _initialQuerySent = true;
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!mounted) return;
-          _scrollToBottom();
-          _controller.chatAI(
-            message: query,
-            onSuccess: _scrollToBottom,
-            onError: _showError,
-          );
-        });
+        if (!next.hasValue) return;
+
+        if (!_hasScrolledOnLoad) {
+          _hasScrolledOnLoad = true;
+          _scrollToBottom(animate: false);
+        }
+
+        if (!_initialQuerySent && query != null && query.isNotEmpty) {
+          _initialQuerySent = true;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            _scrollToBottom();
+            _controller.chatAI(
+              message: query,
+              onSuccess: _scrollToBottom,
+              onError: _showError,
+            );
+          });
+        }
       },
       fireImmediately: true,
     );
@@ -120,14 +124,19 @@ class _ComicStudioScreenState extends ConsumerState<ComicStudioScreen> {
     );
   }
 
-  void _scrollToBottom() {
+  void _scrollToBottom({bool animate = true}) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!_scrollController.hasClients) return;
-      _scrollController.animateTo(
-        _scrollController.position.maxScrollExtent,
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOut,
-      );
+      if (!mounted || !_scrollController.hasClients) return;
+      final maxExtent = _scrollController.position.maxScrollExtent;
+      if (animate) {
+        _scrollController.animateTo(
+          maxExtent,
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+        );
+      } else {
+        _scrollController.jumpTo(maxExtent);
+      }
     });
   }
 
@@ -174,12 +183,20 @@ class _ComicStudioScreenState extends ConsumerState<ComicStudioScreen> {
       );
     }
 
-    final ({bool isInitialLoading, Object? initialError}) loadPhase = ref.watch(
+    final ({
+      bool isInitialLoading,
+      Object? initialError,
+      List<String> suggestedActions,
+      List<StoryJob> activeJobs,
+    }) studioSlice = ref.watch(
       comicStudioControllerProvider(widget.storyId).select(
         (AsyncValue<ComicStudioState> asyncState) => (
           isInitialLoading: asyncState.isLoading && !asyncState.hasValue,
           initialError:
               asyncState.hasError && !asyncState.hasValue ? asyncState.error : null,
+          suggestedActions:
+              asyncState.value?.suggestedActions ?? const <String>[],
+          activeJobs: asyncState.value?.activeJobs ?? const <StoryJob>[],
         ),
       ),
     );
@@ -193,16 +210,16 @@ class _ComicStudioScreenState extends ConsumerState<ComicStudioScreen> {
             onRefreshTap: _refreshStory,
             onBlueprintTap: _openBlueprintSheet,
           ),
-          if (loadPhase.isInitialLoading)
+          if (studioSlice.isInitialLoading)
             const Expanded(
               child: Center(child: CircularProgressIndicator()),
             )
-          else if (loadPhase.initialError != null)
+          else if (studioSlice.initialError != null)
             Expanded(
               child: _StudioStatusView(
                 icon: Icons.error_outline_rounded,
                 title: 'Could Not Load Studio',
-                message: loadPhase.initialError!.toReadableError(),
+                message: studioSlice.initialError!.toReadableError(),
                 actionLabel: 'Retry',
                 onAction: _refreshStory,
               ),
@@ -212,6 +229,17 @@ class _ComicStudioScreenState extends ConsumerState<ComicStudioScreen> {
               storyId: widget.storyId,
               onTap: _openBlueprintSheet,
             ),
+            if (studioSlice.activeJobs.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                child: StoryAiJobQueueBanner(
+                  storyId: widget.storyId,
+                  jobs: studioSlice.activeJobs,
+                  compact: true,
+                  onJobCompleted: (_) => _refreshStory(),
+                  onDismissJob: _controller.dismissJob,
+                ),
+              ),
             Expanded(
               child: StudioMessageList(
                 storyId: widget.storyId,
@@ -219,10 +247,11 @@ class _ComicStudioScreenState extends ConsumerState<ComicStudioScreen> {
                 onLoadMore: _loadMoreMessages,
               ),
             ),
-            PromptSuggestionBar(
-              prompts: _quickPrompts,
-              onPromptTap: _sendMessage,
-            ),
+            if (studioSlice.suggestedActions.isNotEmpty)
+              PromptSuggestionBar(
+                prompts: studioSlice.suggestedActions,
+                onPromptTap: _sendMessage,
+              ),
             ComicMessageComposer(
               storyId: widget.storyId,
               controller: _messageController,

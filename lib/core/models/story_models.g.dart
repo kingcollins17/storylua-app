@@ -159,11 +159,67 @@ const _$VisibilityEnumMap = {
   Visibility.public: 'public',
 };
 
+StoryJob _$StoryJobFromJson(Map<String, dynamic> json) => StoryJob(
+  jobId: json['job_id'] as String?,
+  jobType: json['job_type'] as String?,
+  status: json['status'] as String?,
+);
+
+Map<String, dynamic> _$StoryJobToJson(StoryJob instance) => <String, dynamic>{
+  'job_id': instance.jobId,
+  'job_type': instance.jobType,
+  'status': instance.status,
+};
+
+AIJobRead _$AIJobReadFromJson(Map<String, dynamic> json) => AIJobRead(
+  id: json['id'] as String?,
+  userId: json['user_id'] as String?,
+  storyId: json['story_id'] as String?,
+  jobType: json['job_type'] as String?,
+  status: json['status'] as String?,
+  inputPayload: json['input_payload'] as Map<String, dynamic>?,
+  outputPayload: json['output_payload'] as Map<String, dynamic>?,
+  errorMessage: json['error_message'] as String?,
+  startedAt: json['started_at'] == null
+      ? null
+      : DateTime.parse(json['started_at'] as String),
+  completedAt: json['completed_at'] == null
+      ? null
+      : DateTime.parse(json['completed_at'] as String),
+  createdAt: json['created_at'] == null
+      ? null
+      : DateTime.parse(json['created_at'] as String),
+  updatedAt: json['updated_at'] == null
+      ? null
+      : DateTime.parse(json['updated_at'] as String),
+);
+
+Map<String, dynamic> _$AIJobReadToJson(AIJobRead instance) => <String, dynamic>{
+  'id': instance.id,
+  'user_id': instance.userId,
+  'story_id': instance.storyId,
+  'job_type': instance.jobType,
+  'status': instance.status,
+  'input_payload': instance.inputPayload,
+  'output_payload': instance.outputPayload,
+  'error_message': instance.errorMessage,
+  'started_at': instance.startedAt?.toIso8601String(),
+  'completed_at': instance.completedAt?.toIso8601String(),
+  'created_at': instance.createdAt?.toIso8601String(),
+  'updated_at': instance.updatedAt?.toIso8601String(),
+};
+
 StoryChatResponse _$StoryChatResponseFromJson(Map<String, dynamic> json) =>
     StoryChatResponse(
       reply: json['reply'] as String?,
       mode: $enumDecodeNullable(_$CreationModeEnumMap, json['mode']),
       toolCallsMade: (json['tool_calls_made'] as List<dynamic>?)
+          ?.map((e) => e as String)
+          .toList(),
+      jobs: (json['jobs'] as List<dynamic>?)
+          ?.map((e) => StoryJob.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      suggestedActions: (json['suggested_actions'] as List<dynamic>?)
           ?.map((e) => e as String)
           .toList(),
       story: json['story'] == null
@@ -176,6 +232,8 @@ Map<String, dynamic> _$StoryChatResponseToJson(StoryChatResponse instance) =>
       'reply': instance.reply,
       'mode': _$CreationModeEnumMap[instance.mode],
       'tool_calls_made': instance.toolCallsMade,
+      'jobs': instance.jobs?.map((e) => e.toJson()).toList(),
+      'suggested_actions': instance.suggestedActions,
       'story': instance.story?.toJson(),
     };
 

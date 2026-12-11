@@ -15,6 +15,12 @@ abstract class ComicStudioState with _$ComicStudioState {
     @Default(<ConversationMessageRead>[])
     List<ConversationMessageRead> conversations,
 
+    /// Suggested follow-up actions returned by the latest AI chat response.
+    @Default(<String>[]) List<String> suggestedActions,
+
+    /// Background AI jobs returned by the latest AI chat response.
+    @Default(<StoryJob>[]) List<StoryJob> activeJobs,
+
     /// Whether a `chatAI` request is currently in flight.
     @Default(false) bool isSendingMessage,
 

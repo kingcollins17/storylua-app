@@ -16,7 +16,9 @@ mixin _$ComicStudioState {
 
 /// The full story data including characters, world, arcs, chapters, and scenes.
  StoryFull get story;/// Ordered list of conversation messages with the story AI assistant.
- List<ConversationMessageRead> get conversations;/// Whether a `chatAI` request is currently in flight.
+ List<ConversationMessageRead> get conversations;/// Suggested follow-up actions returned by the latest AI chat response.
+ List<String> get suggestedActions;/// Background AI jobs returned by the latest AI chat response.
+ List<StoryJob> get activeJobs;/// Whether a `chatAI` request is currently in flight.
  bool get isSendingMessage;/// Whether a background refresh of the story and messages is in progress.
  bool get isRefreshing;/// Whether older conversation messages are currently being paginated.
  bool get isLoadingMoreMessages;/// Whether a story metadata update (`PATCH /stories/{id}`) is in progress.
@@ -36,16 +38,16 @@ $ComicStudioStateCopyWith<ComicStudioState> get copyWith => _$ComicStudioStateCo
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ComicStudioState&&(identical(other.story, story) || other.story == story)&&const DeepCollectionEquality().equals(other.conversations, conversations)&&(identical(other.isSendingMessage, isSendingMessage) || other.isSendingMessage == isSendingMessage)&&(identical(other.isRefreshing, isRefreshing) || other.isRefreshing == isRefreshing)&&(identical(other.isLoadingMoreMessages, isLoadingMoreMessages) || other.isLoadingMoreMessages == isLoadingMoreMessages)&&(identical(other.isUpdatingStory, isUpdatingStory) || other.isUpdatingStory == isUpdatingStory)&&(identical(other.isGeneratingReference, isGeneratingReference) || other.isGeneratingReference == isGeneratingReference)&&(identical(other.isRenderingPage, isRenderingPage) || other.isRenderingPage == isRenderingPage)&&(identical(other.currentMessagesPage, currentMessagesPage) || other.currentMessagesPage == currentMessagesPage)&&(identical(other.hasMoreMessages, hasMoreMessages) || other.hasMoreMessages == hasMoreMessages)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ComicStudioState&&(identical(other.story, story) || other.story == story)&&const DeepCollectionEquality().equals(other.conversations, conversations)&&const DeepCollectionEquality().equals(other.suggestedActions, suggestedActions)&&const DeepCollectionEquality().equals(other.activeJobs, activeJobs)&&(identical(other.isSendingMessage, isSendingMessage) || other.isSendingMessage == isSendingMessage)&&(identical(other.isRefreshing, isRefreshing) || other.isRefreshing == isRefreshing)&&(identical(other.isLoadingMoreMessages, isLoadingMoreMessages) || other.isLoadingMoreMessages == isLoadingMoreMessages)&&(identical(other.isUpdatingStory, isUpdatingStory) || other.isUpdatingStory == isUpdatingStory)&&(identical(other.isGeneratingReference, isGeneratingReference) || other.isGeneratingReference == isGeneratingReference)&&(identical(other.isRenderingPage, isRenderingPage) || other.isRenderingPage == isRenderingPage)&&(identical(other.currentMessagesPage, currentMessagesPage) || other.currentMessagesPage == currentMessagesPage)&&(identical(other.hasMoreMessages, hasMoreMessages) || other.hasMoreMessages == hasMoreMessages)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,story,const DeepCollectionEquality().hash(conversations),isSendingMessage,isRefreshing,isLoadingMoreMessages,isUpdatingStory,isGeneratingReference,isRenderingPage,currentMessagesPage,hasMoreMessages,errorMessage);
+int get hashCode => Object.hash(runtimeType,story,const DeepCollectionEquality().hash(conversations),const DeepCollectionEquality().hash(suggestedActions),const DeepCollectionEquality().hash(activeJobs),isSendingMessage,isRefreshing,isLoadingMoreMessages,isUpdatingStory,isGeneratingReference,isRenderingPage,currentMessagesPage,hasMoreMessages,errorMessage);
 
 @override
 String toString() {
-  return 'ComicStudioState(story: $story, conversations: $conversations, isSendingMessage: $isSendingMessage, isRefreshing: $isRefreshing, isLoadingMoreMessages: $isLoadingMoreMessages, isUpdatingStory: $isUpdatingStory, isGeneratingReference: $isGeneratingReference, isRenderingPage: $isRenderingPage, currentMessagesPage: $currentMessagesPage, hasMoreMessages: $hasMoreMessages, errorMessage: $errorMessage)';
+  return 'ComicStudioState(story: $story, conversations: $conversations, suggestedActions: $suggestedActions, activeJobs: $activeJobs, isSendingMessage: $isSendingMessage, isRefreshing: $isRefreshing, isLoadingMoreMessages: $isLoadingMoreMessages, isUpdatingStory: $isUpdatingStory, isGeneratingReference: $isGeneratingReference, isRenderingPage: $isRenderingPage, currentMessagesPage: $currentMessagesPage, hasMoreMessages: $hasMoreMessages, errorMessage: $errorMessage)';
 }
 
 
@@ -56,7 +58,7 @@ abstract mixin class $ComicStudioStateCopyWith<$Res>  {
   factory $ComicStudioStateCopyWith(ComicStudioState value, $Res Function(ComicStudioState) _then) = _$ComicStudioStateCopyWithImpl;
 @useResult
 $Res call({
- StoryFull story, List<ConversationMessageRead> conversations, bool isSendingMessage, bool isRefreshing, bool isLoadingMoreMessages, bool isUpdatingStory, bool isGeneratingReference, bool isRenderingPage, int currentMessagesPage, bool hasMoreMessages, String? errorMessage
+ StoryFull story, List<ConversationMessageRead> conversations, List<String> suggestedActions, List<StoryJob> activeJobs, bool isSendingMessage, bool isRefreshing, bool isLoadingMoreMessages, bool isUpdatingStory, bool isGeneratingReference, bool isRenderingPage, int currentMessagesPage, bool hasMoreMessages, String? errorMessage
 });
 
 
@@ -73,11 +75,13 @@ class _$ComicStudioStateCopyWithImpl<$Res>
 
 /// Create a copy of ComicStudioState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? story = null,Object? conversations = null,Object? isSendingMessage = null,Object? isRefreshing = null,Object? isLoadingMoreMessages = null,Object? isUpdatingStory = null,Object? isGeneratingReference = null,Object? isRenderingPage = null,Object? currentMessagesPage = null,Object? hasMoreMessages = null,Object? errorMessage = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? story = null,Object? conversations = null,Object? suggestedActions = null,Object? activeJobs = null,Object? isSendingMessage = null,Object? isRefreshing = null,Object? isLoadingMoreMessages = null,Object? isUpdatingStory = null,Object? isGeneratingReference = null,Object? isRenderingPage = null,Object? currentMessagesPage = null,Object? hasMoreMessages = null,Object? errorMessage = freezed,}) {
   return _then(_self.copyWith(
 story: null == story ? _self.story : story // ignore: cast_nullable_to_non_nullable
 as StoryFull,conversations: null == conversations ? _self.conversations : conversations // ignore: cast_nullable_to_non_nullable
-as List<ConversationMessageRead>,isSendingMessage: null == isSendingMessage ? _self.isSendingMessage : isSendingMessage // ignore: cast_nullable_to_non_nullable
+as List<ConversationMessageRead>,suggestedActions: null == suggestedActions ? _self.suggestedActions : suggestedActions // ignore: cast_nullable_to_non_nullable
+as List<String>,activeJobs: null == activeJobs ? _self.activeJobs : activeJobs // ignore: cast_nullable_to_non_nullable
+as List<StoryJob>,isSendingMessage: null == isSendingMessage ? _self.isSendingMessage : isSendingMessage // ignore: cast_nullable_to_non_nullable
 as bool,isRefreshing: null == isRefreshing ? _self.isRefreshing : isRefreshing // ignore: cast_nullable_to_non_nullable
 as bool,isLoadingMoreMessages: null == isLoadingMoreMessages ? _self.isLoadingMoreMessages : isLoadingMoreMessages // ignore: cast_nullable_to_non_nullable
 as bool,isUpdatingStory: null == isUpdatingStory ? _self.isUpdatingStory : isUpdatingStory // ignore: cast_nullable_to_non_nullable
@@ -171,10 +175,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( StoryFull story,  List<ConversationMessageRead> conversations,  bool isSendingMessage,  bool isRefreshing,  bool isLoadingMoreMessages,  bool isUpdatingStory,  bool isGeneratingReference,  bool isRenderingPage,  int currentMessagesPage,  bool hasMoreMessages,  String? errorMessage)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( StoryFull story,  List<ConversationMessageRead> conversations,  List<String> suggestedActions,  List<StoryJob> activeJobs,  bool isSendingMessage,  bool isRefreshing,  bool isLoadingMoreMessages,  bool isUpdatingStory,  bool isGeneratingReference,  bool isRenderingPage,  int currentMessagesPage,  bool hasMoreMessages,  String? errorMessage)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ComicStudioState() when $default != null:
-return $default(_that.story,_that.conversations,_that.isSendingMessage,_that.isRefreshing,_that.isLoadingMoreMessages,_that.isUpdatingStory,_that.isGeneratingReference,_that.isRenderingPage,_that.currentMessagesPage,_that.hasMoreMessages,_that.errorMessage);case _:
+return $default(_that.story,_that.conversations,_that.suggestedActions,_that.activeJobs,_that.isSendingMessage,_that.isRefreshing,_that.isLoadingMoreMessages,_that.isUpdatingStory,_that.isGeneratingReference,_that.isRenderingPage,_that.currentMessagesPage,_that.hasMoreMessages,_that.errorMessage);case _:
   return orElse();
 
 }
@@ -192,10 +196,10 @@ return $default(_that.story,_that.conversations,_that.isSendingMessage,_that.isR
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( StoryFull story,  List<ConversationMessageRead> conversations,  bool isSendingMessage,  bool isRefreshing,  bool isLoadingMoreMessages,  bool isUpdatingStory,  bool isGeneratingReference,  bool isRenderingPage,  int currentMessagesPage,  bool hasMoreMessages,  String? errorMessage)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( StoryFull story,  List<ConversationMessageRead> conversations,  List<String> suggestedActions,  List<StoryJob> activeJobs,  bool isSendingMessage,  bool isRefreshing,  bool isLoadingMoreMessages,  bool isUpdatingStory,  bool isGeneratingReference,  bool isRenderingPage,  int currentMessagesPage,  bool hasMoreMessages,  String? errorMessage)  $default,) {final _that = this;
 switch (_that) {
 case _ComicStudioState():
-return $default(_that.story,_that.conversations,_that.isSendingMessage,_that.isRefreshing,_that.isLoadingMoreMessages,_that.isUpdatingStory,_that.isGeneratingReference,_that.isRenderingPage,_that.currentMessagesPage,_that.hasMoreMessages,_that.errorMessage);case _:
+return $default(_that.story,_that.conversations,_that.suggestedActions,_that.activeJobs,_that.isSendingMessage,_that.isRefreshing,_that.isLoadingMoreMessages,_that.isUpdatingStory,_that.isGeneratingReference,_that.isRenderingPage,_that.currentMessagesPage,_that.hasMoreMessages,_that.errorMessage);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -212,10 +216,10 @@ return $default(_that.story,_that.conversations,_that.isSendingMessage,_that.isR
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( StoryFull story,  List<ConversationMessageRead> conversations,  bool isSendingMessage,  bool isRefreshing,  bool isLoadingMoreMessages,  bool isUpdatingStory,  bool isGeneratingReference,  bool isRenderingPage,  int currentMessagesPage,  bool hasMoreMessages,  String? errorMessage)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( StoryFull story,  List<ConversationMessageRead> conversations,  List<String> suggestedActions,  List<StoryJob> activeJobs,  bool isSendingMessage,  bool isRefreshing,  bool isLoadingMoreMessages,  bool isUpdatingStory,  bool isGeneratingReference,  bool isRenderingPage,  int currentMessagesPage,  bool hasMoreMessages,  String? errorMessage)?  $default,) {final _that = this;
 switch (_that) {
 case _ComicStudioState() when $default != null:
-return $default(_that.story,_that.conversations,_that.isSendingMessage,_that.isRefreshing,_that.isLoadingMoreMessages,_that.isUpdatingStory,_that.isGeneratingReference,_that.isRenderingPage,_that.currentMessagesPage,_that.hasMoreMessages,_that.errorMessage);case _:
+return $default(_that.story,_that.conversations,_that.suggestedActions,_that.activeJobs,_that.isSendingMessage,_that.isRefreshing,_that.isLoadingMoreMessages,_that.isUpdatingStory,_that.isGeneratingReference,_that.isRenderingPage,_that.currentMessagesPage,_that.hasMoreMessages,_that.errorMessage);case _:
   return null;
 
 }
@@ -227,7 +231,7 @@ return $default(_that.story,_that.conversations,_that.isSendingMessage,_that.isR
 
 
 class _ComicStudioState implements ComicStudioState {
-  const _ComicStudioState({required this.story, final  List<ConversationMessageRead> conversations = const <ConversationMessageRead>[], this.isSendingMessage = false, this.isRefreshing = false, this.isLoadingMoreMessages = false, this.isUpdatingStory = false, this.isGeneratingReference = false, this.isRenderingPage = false, this.currentMessagesPage = 1, this.hasMoreMessages = false, this.errorMessage}): _conversations = conversations;
+  const _ComicStudioState({required this.story, final  List<ConversationMessageRead> conversations = const <ConversationMessageRead>[], final  List<String> suggestedActions = const <String>[], final  List<StoryJob> activeJobs = const <StoryJob>[], this.isSendingMessage = false, this.isRefreshing = false, this.isLoadingMoreMessages = false, this.isUpdatingStory = false, this.isGeneratingReference = false, this.isRenderingPage = false, this.currentMessagesPage = 1, this.hasMoreMessages = false, this.errorMessage}): _conversations = conversations,_suggestedActions = suggestedActions,_activeJobs = activeJobs;
   
 
 /// The full story data including characters, world, arcs, chapters, and scenes.
@@ -239,6 +243,24 @@ class _ComicStudioState implements ComicStudioState {
   if (_conversations is EqualUnmodifiableListView) return _conversations;
   // ignore: implicit_dynamic_type
   return EqualUnmodifiableListView(_conversations);
+}
+
+/// Suggested follow-up actions returned by the latest AI chat response.
+ final  List<String> _suggestedActions;
+/// Suggested follow-up actions returned by the latest AI chat response.
+@override@JsonKey() List<String> get suggestedActions {
+  if (_suggestedActions is EqualUnmodifiableListView) return _suggestedActions;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_suggestedActions);
+}
+
+/// Background AI jobs returned by the latest AI chat response.
+ final  List<StoryJob> _activeJobs;
+/// Background AI jobs returned by the latest AI chat response.
+@override@JsonKey() List<StoryJob> get activeJobs {
+  if (_activeJobs is EqualUnmodifiableListView) return _activeJobs;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_activeJobs);
 }
 
 /// Whether a `chatAI` request is currently in flight.
@@ -270,16 +292,16 @@ _$ComicStudioStateCopyWith<_ComicStudioState> get copyWith => __$ComicStudioStat
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ComicStudioState&&(identical(other.story, story) || other.story == story)&&const DeepCollectionEquality().equals(other._conversations, _conversations)&&(identical(other.isSendingMessage, isSendingMessage) || other.isSendingMessage == isSendingMessage)&&(identical(other.isRefreshing, isRefreshing) || other.isRefreshing == isRefreshing)&&(identical(other.isLoadingMoreMessages, isLoadingMoreMessages) || other.isLoadingMoreMessages == isLoadingMoreMessages)&&(identical(other.isUpdatingStory, isUpdatingStory) || other.isUpdatingStory == isUpdatingStory)&&(identical(other.isGeneratingReference, isGeneratingReference) || other.isGeneratingReference == isGeneratingReference)&&(identical(other.isRenderingPage, isRenderingPage) || other.isRenderingPage == isRenderingPage)&&(identical(other.currentMessagesPage, currentMessagesPage) || other.currentMessagesPage == currentMessagesPage)&&(identical(other.hasMoreMessages, hasMoreMessages) || other.hasMoreMessages == hasMoreMessages)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ComicStudioState&&(identical(other.story, story) || other.story == story)&&const DeepCollectionEquality().equals(other._conversations, _conversations)&&const DeepCollectionEquality().equals(other._suggestedActions, _suggestedActions)&&const DeepCollectionEquality().equals(other._activeJobs, _activeJobs)&&(identical(other.isSendingMessage, isSendingMessage) || other.isSendingMessage == isSendingMessage)&&(identical(other.isRefreshing, isRefreshing) || other.isRefreshing == isRefreshing)&&(identical(other.isLoadingMoreMessages, isLoadingMoreMessages) || other.isLoadingMoreMessages == isLoadingMoreMessages)&&(identical(other.isUpdatingStory, isUpdatingStory) || other.isUpdatingStory == isUpdatingStory)&&(identical(other.isGeneratingReference, isGeneratingReference) || other.isGeneratingReference == isGeneratingReference)&&(identical(other.isRenderingPage, isRenderingPage) || other.isRenderingPage == isRenderingPage)&&(identical(other.currentMessagesPage, currentMessagesPage) || other.currentMessagesPage == currentMessagesPage)&&(identical(other.hasMoreMessages, hasMoreMessages) || other.hasMoreMessages == hasMoreMessages)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,story,const DeepCollectionEquality().hash(_conversations),isSendingMessage,isRefreshing,isLoadingMoreMessages,isUpdatingStory,isGeneratingReference,isRenderingPage,currentMessagesPage,hasMoreMessages,errorMessage);
+int get hashCode => Object.hash(runtimeType,story,const DeepCollectionEquality().hash(_conversations),const DeepCollectionEquality().hash(_suggestedActions),const DeepCollectionEquality().hash(_activeJobs),isSendingMessage,isRefreshing,isLoadingMoreMessages,isUpdatingStory,isGeneratingReference,isRenderingPage,currentMessagesPage,hasMoreMessages,errorMessage);
 
 @override
 String toString() {
-  return 'ComicStudioState(story: $story, conversations: $conversations, isSendingMessage: $isSendingMessage, isRefreshing: $isRefreshing, isLoadingMoreMessages: $isLoadingMoreMessages, isUpdatingStory: $isUpdatingStory, isGeneratingReference: $isGeneratingReference, isRenderingPage: $isRenderingPage, currentMessagesPage: $currentMessagesPage, hasMoreMessages: $hasMoreMessages, errorMessage: $errorMessage)';
+  return 'ComicStudioState(story: $story, conversations: $conversations, suggestedActions: $suggestedActions, activeJobs: $activeJobs, isSendingMessage: $isSendingMessage, isRefreshing: $isRefreshing, isLoadingMoreMessages: $isLoadingMoreMessages, isUpdatingStory: $isUpdatingStory, isGeneratingReference: $isGeneratingReference, isRenderingPage: $isRenderingPage, currentMessagesPage: $currentMessagesPage, hasMoreMessages: $hasMoreMessages, errorMessage: $errorMessage)';
 }
 
 
@@ -290,7 +312,7 @@ abstract mixin class _$ComicStudioStateCopyWith<$Res> implements $ComicStudioSta
   factory _$ComicStudioStateCopyWith(_ComicStudioState value, $Res Function(_ComicStudioState) _then) = __$ComicStudioStateCopyWithImpl;
 @override @useResult
 $Res call({
- StoryFull story, List<ConversationMessageRead> conversations, bool isSendingMessage, bool isRefreshing, bool isLoadingMoreMessages, bool isUpdatingStory, bool isGeneratingReference, bool isRenderingPage, int currentMessagesPage, bool hasMoreMessages, String? errorMessage
+ StoryFull story, List<ConversationMessageRead> conversations, List<String> suggestedActions, List<StoryJob> activeJobs, bool isSendingMessage, bool isRefreshing, bool isLoadingMoreMessages, bool isUpdatingStory, bool isGeneratingReference, bool isRenderingPage, int currentMessagesPage, bool hasMoreMessages, String? errorMessage
 });
 
 
@@ -307,11 +329,13 @@ class __$ComicStudioStateCopyWithImpl<$Res>
 
 /// Create a copy of ComicStudioState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? story = null,Object? conversations = null,Object? isSendingMessage = null,Object? isRefreshing = null,Object? isLoadingMoreMessages = null,Object? isUpdatingStory = null,Object? isGeneratingReference = null,Object? isRenderingPage = null,Object? currentMessagesPage = null,Object? hasMoreMessages = null,Object? errorMessage = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? story = null,Object? conversations = null,Object? suggestedActions = null,Object? activeJobs = null,Object? isSendingMessage = null,Object? isRefreshing = null,Object? isLoadingMoreMessages = null,Object? isUpdatingStory = null,Object? isGeneratingReference = null,Object? isRenderingPage = null,Object? currentMessagesPage = null,Object? hasMoreMessages = null,Object? errorMessage = freezed,}) {
   return _then(_ComicStudioState(
 story: null == story ? _self.story : story // ignore: cast_nullable_to_non_nullable
 as StoryFull,conversations: null == conversations ? _self._conversations : conversations // ignore: cast_nullable_to_non_nullable
-as List<ConversationMessageRead>,isSendingMessage: null == isSendingMessage ? _self.isSendingMessage : isSendingMessage // ignore: cast_nullable_to_non_nullable
+as List<ConversationMessageRead>,suggestedActions: null == suggestedActions ? _self._suggestedActions : suggestedActions // ignore: cast_nullable_to_non_nullable
+as List<String>,activeJobs: null == activeJobs ? _self._activeJobs : activeJobs // ignore: cast_nullable_to_non_nullable
+as List<StoryJob>,isSendingMessage: null == isSendingMessage ? _self.isSendingMessage : isSendingMessage // ignore: cast_nullable_to_non_nullable
 as bool,isRefreshing: null == isRefreshing ? _self.isRefreshing : isRefreshing // ignore: cast_nullable_to_non_nullable
 as bool,isLoadingMoreMessages: null == isLoadingMoreMessages ? _self.isLoadingMoreMessages : isLoadingMoreMessages // ignore: cast_nullable_to_non_nullable
 as bool,isUpdatingStory: null == isUpdatingStory ? _self.isUpdatingStory : isUpdatingStory // ignore: cast_nullable_to_non_nullable
