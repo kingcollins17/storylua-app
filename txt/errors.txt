@@ -1,0 +1,10 @@
+{
+            "type": "RESPONSE",
+            "method": "POST",
+            "uri": "https://storylua-api.onrender.com/api/v1/stories/56ccb69d-cdd2-4ec7-bb78-02a3edb613f8/chat",
+            "statusCode": 400,
+            "data": {
+              "detail": "badly formed hexadecimal UUID string",
+              "statusCode": 400
+            }
+          }

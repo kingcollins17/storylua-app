@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -63,16 +65,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return Scaffold(
       body: Stack(
         children: [
-          const Positioned(
-            right: -28,
-            top: 260,
-            child: _PopCircle(size: 72, color: AppColors.comicPurple),
-          ),
-          const Positioned(
-            left: -24,
-            bottom: 110,
-            child: _PopCircle(size: 64, color: AppColors.comicCoral),
-          ),
+          const _ComicFloatingBubbles(),
           Column(
             children: [
               _ComicHeaderSection(
@@ -496,32 +489,235 @@ class _CircleIconButton extends StatelessWidget {
   }
 }
 
-class _PopCircle extends StatelessWidget {
-  const _PopCircle({
+class _BubbleSpec {
+  const _BubbleSpec({
+    required this.xFraction,
+    required this.yFraction,
     required this.size,
     required this.color,
+    required this.driftX,
+    required this.driftY,
+    required this.phase,
+    this.speedMultiplier = 1,
+    this.shadowOffset = const Offset(3, 3),
   });
 
+  final double xFraction;
+  final double yFraction;
   final double size;
   final Color color;
+  final double driftX;
+  final double driftY;
+  final double phase;
+  final int speedMultiplier;
+  final Offset shadowOffset;
+}
+
+class _ComicFloatingBubbles extends StatefulWidget {
+  const _ComicFloatingBubbles();
+
+  @override
+  State<_ComicFloatingBubbles> createState() => _ComicFloatingBubblesState();
+}
+
+class _ComicFloatingBubblesState extends State<_ComicFloatingBubbles>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  static const List<_BubbleSpec> _bubbles = <_BubbleSpec>[
+    // Edge hero pop circles
+    _BubbleSpec(
+      xFraction: 0.96,
+      yFraction: 0.34,
+      size: 74,
+      color: AppColors.comicPurple,
+      driftX: 10,
+      driftY: 16,
+      phase: 0.2,
+      speedMultiplier: 1,
+    ),
+    _BubbleSpec(
+      xFraction: 0.02,
+      yFraction: 0.84,
+      size: 66,
+      color: AppColors.comicCoral,
+      driftX: 12,
+      driftY: -14,
+      phase: 1.4,
+      speedMultiplier: 1,
+    ),
+    _BubbleSpec(
+      xFraction: 0.95,
+      yFraction: 0.72,
+      size: 56,
+      color: AppColors.comicYellow,
+      driftX: -12,
+      driftY: 14,
+      phase: 2.6,
+      speedMultiplier: 1,
+    ),
+    _BubbleSpec(
+      xFraction: 0.04,
+      yFraction: 0.42,
+      size: 46,
+      color: AppColors.comicCyan,
+      driftX: 14,
+      driftY: 10,
+      phase: 3.8,
+      speedMultiplier: 2,
+    ),
+    // Mid-field comic accent dots
+    _BubbleSpec(
+      xFraction: 0.78,
+      yFraction: 0.56,
+      size: 32,
+      color: AppColors.comicRed,
+      driftX: 10,
+      driftY: -12,
+      phase: 0.9,
+      speedMultiplier: 2,
+      shadowOffset: Offset(2, 2),
+    ),
+    _BubbleSpec(
+      xFraction: 0.24,
+      yFraction: 0.68,
+      size: 26,
+      color: AppColors.comicBlue,
+      driftX: -10,
+      driftY: 12,
+      phase: 2.1,
+      speedMultiplier: 2,
+      shadowOffset: Offset(2, 2),
+    ),
+    _BubbleSpec(
+      xFraction: 0.62,
+      yFraction: 0.88,
+      size: 38,
+      color: AppColors.comicTeal,
+      driftX: 14,
+      driftY: -10,
+      phase: 4.5,
+      speedMultiplier: 1,
+      shadowOffset: Offset(2.5, 2.5),
+    ),
+    _BubbleSpec(
+      xFraction: 0.34,
+      yFraction: 0.92,
+      size: 22,
+      color: AppColors.comicYellow,
+      driftX: 8,
+      driftY: -14,
+      phase: 5.2,
+      speedMultiplier: 2,
+      shadowOffset: Offset(2, 2),
+    ),
+    _BubbleSpec(
+      xFraction: 0.86,
+      yFraction: 0.94,
+      size: 28,
+      color: AppColors.comicPurple,
+      driftX: -10,
+      driftY: -10,
+      phase: 3.1,
+      speedMultiplier: 2,
+      shadowOffset: Offset(2, 2),
+    ),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 12),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return IgnorePointer(
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          color: color,
-          shape: BoxShape.circle,
-          border: Border.all(color: AppColors.inkBlack, width: 2),
-          boxShadow: const [
-            BoxShadow(
-              color: AppColors.inkBlack,
-              offset: Offset(3, 3),
-            ),
-          ],
-        ),
+      child: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints constraints) {
+          final double width = constraints.maxWidth;
+          final double height = constraints.maxHeight;
+
+          return AnimatedBuilder(
+            animation: _controller,
+            builder: (BuildContext context, Widget? child) {
+              final double t = _controller.value * 2 * math.pi;
+
+              return Stack(
+                children: _bubbles.map((_BubbleSpec bubble) {
+                  final double angle = t * bubble.speedMultiplier + bubble.phase;
+                  final double dx = math.sin(angle) * bubble.driftX;
+                  final double dy = math.cos(angle) * bubble.driftY;
+                  final double scale = 1.0 + 0.06 * math.sin(angle * 2);
+
+                  final double left =
+                      (width * bubble.xFraction) - (bubble.size / 2) + dx;
+                  final double top =
+                      (height * bubble.yFraction) - (bubble.size / 2) + dy;
+
+                  return Positioned(
+                    left: left,
+                    top: top,
+                    child: Transform.scale(
+                      scale: scale,
+                      child: _PopCircle(
+                        size: bubble.size,
+                        color: bubble.color,
+                        shadowOffset: bubble.shadowOffset,
+                      ),
+                    ),
+                  );
+                }).toList(),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _PopCircle extends StatelessWidget {
+  const _PopCircle({
+    required this.size,
+    required this.color,
+    this.shadowOffset = const Offset(3, 3),
+  });
+
+  final double size;
+  final Color color;
+  final Offset shadowOffset;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color borderColor =
+        isDark ? AppColors.chalkWhite : AppColors.inkBlack;
+    final Color shadowColor =
+        isDark ? AppColors.comicYellow : AppColors.inkBlack;
+
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: color,
+        shape: BoxShape.circle,
+        border: Border.all(color: borderColor, width: 2),
+        boxShadow: [
+          BoxShadow(
+            color: shadowColor,
+            offset: shadowOffset,
+          ),
+        ],
       ),
     );
   }
