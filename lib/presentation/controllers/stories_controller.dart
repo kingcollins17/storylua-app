@@ -30,7 +30,7 @@ class StoriesController extends AsyncNotifier<List<StoryBrief>> {
     if (response.isError || response.data == null) {
       throw Exception(response.detail ?? 'Failed to load stories.');
     }
-    return response.data!;
+    return response.data!.items ?? const [];
   }
 
   /// Refreshes the user's stories list from the backend.

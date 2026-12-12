@@ -160,7 +160,7 @@ class _ApiClient implements ApiClient {
   }
 
   @override
-  Future<BaseResponse<List<StoryBrief>>> listStories({
+  Future<BaseResponse<PaginatedData<StoryBrief>>> listStories({
     int page = 1,
     int perPage = 20,
   }) async {
@@ -171,7 +171,7 @@ class _ApiClient implements ApiClient {
     };
     final _headers = <String, dynamic>{};
     const Map<String, dynamic>? _data = null;
-    final _options = _setStreamType<BaseResponse<List<StoryBrief>>>(
+    final _options = _setStreamType<BaseResponse<PaginatedData<StoryBrief>>>(
       Options(method: 'GET', headers: _headers, extra: _extra)
           .compose(
             _dio.options,
@@ -182,17 +182,14 @@ class _ApiClient implements ApiClient {
           .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
     );
     final _result = await _dio.fetch<Map<String, dynamic>>(_options);
-    late BaseResponse<List<StoryBrief>> _value;
+    late BaseResponse<PaginatedData<StoryBrief>> _value;
     try {
-      _value = BaseResponse<List<StoryBrief>>.fromJson(
+      _value = BaseResponse<PaginatedData<StoryBrief>>.fromJson(
         _result.data!,
-        (json) => json is List<dynamic>
-            ? json
-                  .map<StoryBrief>(
-                    (i) => StoryBrief.fromJson(i as Map<String, dynamic>),
-                  )
-                  .toList()
-            : List.empty(),
+        (json) => PaginatedData<StoryBrief>.fromJson(
+          json as Map<String, dynamic>,
+          (json) => StoryBrief.fromJson(json as Map<String, dynamic>),
+        ),
       );
     } on Object catch (e, s) {
       errorLogger?.logError(e, s, _options, _result);

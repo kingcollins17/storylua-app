@@ -42,7 +42,7 @@ abstract class ApiClient {
 
   /// Lists stories owned by the current user.
   @GET('/stories')
-  Future<BaseResponse<List<StoryBrief>>> listStories({
+  Future<BaseResponse<PaginatedData<StoryBrief>>> listStories({
     @Query('page') int page=1,
     @Query('per_page') int perPage=20,
   });
