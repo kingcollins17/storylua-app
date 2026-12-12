@@ -6,6 +6,7 @@ import 'core/local_storage_service.dart';
 import 'presentation/controllers/auth_controller.dart';
 import 'presentation/screens/comic_studio_screen.dart';
 import 'presentation/screens/create_story_screen.dart';
+import 'presentation/screens/donate_screen.dart';
 import 'presentation/screens/home_screen.dart';
 import 'presentation/screens/login_screen.dart';
 import 'presentation/screens/register_screen.dart';
@@ -30,6 +31,9 @@ abstract final class AppRoutes {
 
   static const String settings = '/settings';
   static const String settingsName = 'settings';
+
+  static const String donate = '/donate';
+  static const String donateName = 'donate';
 }
 
 /// Central application router configuration using [GoRouter].
@@ -103,6 +107,12 @@ class AppRouter {
           name: AppRoutes.settingsName,
           builder: (BuildContext context, GoRouterState state) =>
               const SettingsScreen(),
+        ),
+        GoRoute(
+          path: AppRoutes.donate,
+          name: AppRoutes.donateName,
+          builder: (BuildContext context, GoRouterState state) =>
+              const DonateScreen(),
         ),
       ],
       errorBuilder: (BuildContext context, GoRouterState state) =>

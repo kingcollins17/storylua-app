@@ -10,6 +10,7 @@ StoryBrief _$StoryBriefFromJson(Map<String, dynamic> json) => StoryBrief(
   id: json['id'] as String?,
   title: json['title'] as String?,
   initialIdea: json['initial_idea'] as String?,
+  genre: (json['genre'] as List<dynamic>?)?.map((e) => e as String).toList(),
   status: $enumDecodeNullable(_$StoryStatusEnumMap, json['status']),
   currentStage: $enumDecodeNullable(
     _$CreationStageEnumMap,
@@ -34,6 +35,7 @@ Map<String, dynamic> _$StoryBriefToJson(StoryBrief instance) =>
       'id': instance.id,
       'title': instance.title,
       'initial_idea': instance.initialIdea,
+      'genre': instance.genre,
       'status': _$StoryStatusEnumMap[instance.status],
       'current_stage': _$CreationStageEnumMap[instance.currentStage],
       'creation_mode': _$CreationModeEnumMap[instance.creationMode],

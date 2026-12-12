@@ -73,6 +73,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 selectedFilter: _selectedFilter,
                 onFilterTap: (index) => setState(() => _selectedFilter = index),
                 onSearchTap: () => _showFeedback('Search comics & prompts'),
+                onDonateTap: () => context.push(AppRoutes.donate),
                 onSettingsTap: () => context.push(AppRoutes.settings),
               ),
               Expanded(
@@ -114,6 +115,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         const SizedBox(height: 12),
                         _StoriesSection(
                           storiesAsync: storiesAsync,
+                          selectedFilterLabel: _filters[_selectedFilter],
+                          onClearFilter: () =>
+                              setState(() => _selectedFilter = 0),
                           onStoryTap: _openStory,
                           onRetry: _refreshStories,
                         ),
@@ -133,13 +137,58 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 class _StoriesSection extends StatelessWidget {
   const _StoriesSection({
     required this.storiesAsync,
+    required this.selectedFilterLabel,
+    required this.onClearFilter,
     required this.onStoryTap,
     required this.onRetry,
   });
 
   final AsyncValue<List<StoryBrief>> storiesAsync;
+  final String selectedFilterLabel;
+  final VoidCallback onClearFilter;
   final ValueChanged<StoryBrief> onStoryTap;
   final VoidCallback onRetry;
+
+  static const Map<String, List<String>> _filterKeywords = {
+    'Manga': ['manga', 'anime', 'shonen', 'shojo', 'seinen'],
+    'Superhero': ['superhero', 'super hero', 'hero', 'vigilante', 'cape'],
+    'Sci-Fi': [
+      'sci-fi',
+      'scifi',
+      'sci fi',
+      'science fiction',
+      'cyberpunk',
+      'futuristic',
+      'neo-',
+      'space',
+    ],
+    'Fantasy': [
+      'fantasy',
+      'magic',
+      'myth',
+      'dragon',
+      'wizard',
+      'medieval',
+      'ancient',
+    ],
+  };
+
+  List<StoryBrief> _filterStories(List<StoryBrief> stories) {
+    if (selectedFilterLabel == 'All') return stories;
+    final keywords = _filterKeywords[selectedFilterLabel] ??
+        [selectedFilterLabel.toLowerCase()];
+
+    return stories.where((story) {
+      final searchable = [
+        ...?story.genre,
+        story.artStyle,
+        story.title,
+        story.initialIdea,
+      ].whereType<String>().join(' ').toLowerCase();
+
+      return keywords.any(searchable.contains);
+    }).toList();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -169,40 +218,89 @@ class _StoriesSection extends StatelessWidget {
       ),
       data: (stories) {
         if (stories.isEmpty) {
-          return ComicPanel(
-            padding: const EdgeInsets.all(20),
-            shadowOffset: const Offset(4, 4),
-            child: Column(
-              children: [
-                const Icon(
-                  Icons.auto_stories_outlined,
-                  size: 30,
-                  color: AppColors.comicTeal,
+          return Center(
+            child: SizedBox(
+              width: double.infinity,
+              child: ComicPanel(
+                padding: const EdgeInsets.all(20),
+                shadowOffset: const Offset(4, 4),
+                child: Column(
+                  children: [
+                    const Icon(
+                      Icons.auto_stories_outlined,
+                      size: 30,
+                      color: AppColors.comicTeal,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'No stories yet',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w900,
+                          ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Tap "Create New Comic" above to start your first story.',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  'No stories yet',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w900,
+              ),
+            ),
+          );
+        }
+
+        final filteredStories = _filterStories(stories);
+        if (filteredStories.isEmpty) {
+          return Center(
+            child: SizedBox(
+              width: double.infinity,
+              child: ComicPanel(
+                padding: const EdgeInsets.all(20),
+                shadowOffset: const Offset(4, 4),
+                child: Column(
+                  children: [
+                    const Icon(
+                      Icons.filter_list_off_rounded,
+                      size: 30,
+                      color: AppColors.comicTeal,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'No $selectedFilterLabel stories',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w900,
+                          ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Try another filter or view all your stories.',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    const SizedBox(height: 12),
+                    ComicPillButton(
+                      label: 'Show All',
+                      onPressed: onClearFilter,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 8,
                       ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  'Tap "Create New Comic" above to start your first story.',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ],
+              ),
             ),
           );
         }
 
         return Column(
-          children: List.generate(stories.length, (index) {
-            final story = stories[index];
+          children: List.generate(filteredStories.length, (index) {
+            final story = filteredStories[index];
             return Padding(
               padding: EdgeInsets.only(
-                bottom: index == stories.length - 1 ? 0 : 12,
+                bottom: index == filteredStories.length - 1 ? 0 : 12,
               ),
               child: _StoryCard(
                 story: story,
@@ -222,6 +320,7 @@ class _ComicHeaderSection extends StatelessWidget {
     required this.selectedFilter,
     required this.onFilterTap,
     required this.onSearchTap,
+    required this.onDonateTap,
     required this.onSettingsTap,
   });
 
@@ -229,6 +328,7 @@ class _ComicHeaderSection extends StatelessWidget {
   final int selectedFilter;
   final ValueChanged<int> onFilterTap;
   final VoidCallback onSearchTap;
+  final VoidCallback onDonateTap;
   final VoidCallback onSettingsTap;
 
   @override
@@ -286,9 +386,45 @@ class _ComicHeaderSection extends StatelessWidget {
                         ],
                       ),
                     ),
-                    _CircleIconButton(
-                      icon: Icons.settings_outlined,
-                      onTap: onSettingsTap,
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        ComicPanel(
+                          onTap: onDonateTap,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          shadowOffset: const Offset(2, 2),
+                          color: AppColors.comicYellow,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.favorite_rounded,
+                                size: 15,
+                                color: AppColors.comicRed,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                'Donate',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .labelLarge
+                                    ?.copyWith(
+                                      color: AppColors.inkBlack,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        _CircleIconButton(
+                          icon: Icons.settings_outlined,
+                          onTap: onSettingsTap,
+                        ),
+                      ],
                     ),
                   ],
                 ),

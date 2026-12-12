@@ -10,6 +10,7 @@ class StoryBrief {
     this.id,
     this.title,
     this.initialIdea,
+    this.genre,
     this.status,
     this.currentStage,
     this.creationMode,
@@ -27,6 +28,8 @@ class StoryBrief {
 
   @JsonKey(name: 'initial_idea')
   final String? initialIdea;
+
+  final List<String>? genre;
 
   final StoryStatus? status;
 

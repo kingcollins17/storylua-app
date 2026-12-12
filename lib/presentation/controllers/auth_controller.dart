@@ -4,6 +4,7 @@ import 'package:storylua/core/extensions/error_extensions.dart';
 import '../../core/api_client.dart';
 import '../../core/local_storage_service.dart';
 import '../../core/models/models.dart';
+import 'saved_credentials_controller.dart';
 
 /// Riverpod controller managing user authentication and the current [User].
 class AuthController extends AsyncNotifier<User?> {
@@ -68,13 +69,18 @@ class AuthController extends AsyncNotifier<User?> {
             clientId: clientId,
             clientSecret: clientSecret,
           );
-
+      if(!response.isSuccess) throw Exception(response.detail ?? 'Unable to sign in rignt now');
+      
       final String? token = response.accessToken;
       if (token != null && token.isNotEmpty) {
         await ref.read(localStorageServiceProvider).add(accessTokenKey, token);
       }
 
-      state = AsyncData<User?>(response.user);
+      final User user = response.user ?? await _getCurrentUser();
+      state = AsyncData<User?>(user);
+      await ref
+          .read(savedCredentialsControllerProvider.notifier)
+          .saveCredentials(email: username, password: password);
       onSuccess?.call();
     } catch (error, stackTrace) {
       state = AsyncError<User?>(error, stackTrace);
@@ -102,13 +108,16 @@ class AuthController extends AsyncNotifier<User?> {
               fullName: fullName,
             ),
           );
-
+        
+      if(!response.isSuccess) throw Exception(response.detail ?? 'Unable to sign in rignt now');
+      
       final String? token = response.data?.accessToken;
       if (token != null && token.isNotEmpty) {
         await ref.read(localStorageServiceProvider).add(accessTokenKey, token);
       }
 
-      state = AsyncData(response.data?.user);
+      final User user = response.data?.user ?? await _getCurrentUser();
+      state = AsyncData<User?>(user);
       onSuccess?.call(response);
     } catch (error, stackTrace) {
       state = AsyncError<User?>(error, stackTrace);

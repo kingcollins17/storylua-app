@@ -4,7 +4,9 @@ import 'package:storylua/core/extensions/error_extensions.dart';
 
 import '../../core/api_client.dart';
 import '../../core/models/models.dart';
+import 'auth_controller.dart';
 import 'comic_studio_state.dart';
+import 'stories_controller.dart';
 
 /// Riverpod [AsyncNotifier] managing the active comic studio session for a
 /// given [storyId], including story data, AI conversation history, and action
@@ -18,7 +20,13 @@ class ComicStudioController extends AsyncNotifier<ComicStudioState> {
   static const _messagesPerPage = 30;
 
   @override
-  Future<ComicStudioState> build() => _fetchInitialState();
+  Future<ComicStudioState> build() async {
+    final user = await ref.watch(authControllerProvider.future);
+    if (user == null) {
+      throw Exception('Please sign in to access Comic Studio.');
+    }
+    return _fetchInitialState();
+  }
 
   void _set(ComicStudioState value) {
     state = AsyncData(value);
@@ -318,6 +326,90 @@ class ComicStudioController extends AsyncNotifier<ComicStudioState> {
         },
       );
       await _refreshFromServer(state.value ?? current);
+      onSuccess?.call();
+    } catch (error) {
+      onError?.call(error.toReadableError());
+    }
+  }
+
+  /// Deletes a character from the story and refreshes the story state.
+  Future<void> deleteCharacter({
+    required String characterId,
+    VoidCallback? onSuccess,
+    void Function(Object error)? onError,
+  }) async {
+    final current = state.value;
+    if (current == null || current.isRefreshing) return;
+
+    try {
+      await _runStateAction<void>(
+        current: current,
+        setBusy: (s, busy) => s.copyWith(isRefreshing: busy),
+        action: () async {
+          final response = await ref
+              .read(apiClientProvider)
+              .deleteCharacter(storyId, characterId);
+          if (response.isError) {
+            throw Exception(response.detail ?? 'Failed to delete character.');
+          }
+        },
+      );
+      await _refreshFromServer(state.value ?? current);
+      onSuccess?.call();
+    } catch (error) {
+      onError?.call(error.toReadableError());
+    }
+  }
+
+  /// Deletes a scene from the story and refreshes the story state.
+  Future<void> deleteScene({
+    required String sceneId,
+    VoidCallback? onSuccess,
+    void Function(Object error)? onError,
+  }) async {
+    final current = state.value;
+    if (current == null || current.isRefreshing) return;
+
+    try {
+      await _runStateAction<void>(
+        current: current,
+        setBusy: (s, busy) => s.copyWith(isRefreshing: busy),
+        action: () async {
+          final response =
+              await ref.read(apiClientProvider).deleteScene(storyId, sceneId);
+          if (response.isError) {
+            throw Exception(response.detail ?? 'Failed to delete scene.');
+          }
+        },
+      );
+      await _refreshFromServer(state.value ?? current);
+      onSuccess?.call();
+    } catch (error) {
+      onError?.call(error.toReadableError());
+    }
+  }
+
+  /// Deletes the current story and invalidates [storiesControllerProvider].
+  Future<void> deleteStory({
+    VoidCallback? onSuccess,
+    void Function(Object error)? onError,
+  }) async {
+    final current = state.value;
+    if (current == null || current.isRefreshing) return;
+
+    try {
+      await _runStateAction<void>(
+        current: current,
+        setBusy: (s, busy) => s.copyWith(isRefreshing: busy),
+        action: () async {
+          final response =
+              await ref.read(apiClientProvider).deleteStory(storyId);
+          if (response.isError) {
+            throw Exception(response.detail ?? 'Failed to delete story.');
+          }
+        },
+      );
+      ref.invalidate(storiesControllerProvider);
       onSuccess?.call();
     } catch (error) {
       onError?.call(error.toReadableError());

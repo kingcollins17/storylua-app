@@ -157,6 +157,115 @@ class _ComicStudioScreenState extends ConsumerState<ComicStudioScreen> {
     }
   }
 
+  Future<void> _confirmAndDeleteStory() async {
+    final storyTitle = ref
+            .read(comicStudioControllerProvider(widget.storyId))
+            .value
+            ?.story
+            .title
+            ?.trim() ??
+        'this story';
+    final displayTitle = storyTitle.isEmpty ? 'this story' : '"$storyTitle"';
+
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          child: ComicPanel(
+            padding: const EdgeInsets.all(18),
+            shadowOffset: const Offset(5, 5),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: AppColors.comicRed,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: AppColors.inkBlack, width: 2),
+                      ),
+                      child: const Icon(
+                        Icons.delete_outline_rounded,
+                        size: 18,
+                        color: AppColors.panelSurface,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Delete Story?',
+                        style: Theme.of(dialogContext)
+                            .textTheme
+                            .titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w900),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Delete $displayTitle and all of its characters, scenes, and assets? This cannot be undone.',
+                  style: Theme.of(dialogContext).textTheme.bodyMedium,
+                ),
+                const SizedBox(height: 18),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: <Widget>[
+                    ComicPillButton(
+                      label: 'Cancel',
+                      backgroundColor: AppColors.panelSurface,
+                      foregroundColor: AppColors.inkBlack,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 8,
+                      ),
+                      fontSize: 13,
+                      shadowOffset: const Offset(2, 2),
+                      onPressed: () => Navigator.of(dialogContext).pop(false),
+                    ),
+                    const SizedBox(width: 10),
+                    ComicPillButton(
+                      label: 'Delete',
+                      backgroundColor: AppColors.comicRed,
+                      foregroundColor: AppColors.panelSurface,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 8,
+                      ),
+                      fontSize: 13,
+                      shadowOffset: const Offset(2, 2),
+                      onPressed: () => Navigator.of(dialogContext).pop(true),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    await _controller.deleteStory(
+      onSuccess: () {
+        if (!mounted) return;
+        context.showComicToast(
+          message: 'Story deleted.',
+          type: ComicMessageType.success,
+        );
+        _handleBack();
+      },
+      onError: _showError,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (widget.storyId.isEmpty) {
@@ -167,7 +276,7 @@ class _ComicStudioScreenState extends ConsumerState<ComicStudioScreen> {
               storyId: widget.storyId,
               onBackTap: _handleBack,
               onRefreshTap: () {},
-              onBlueprintTap: () {},
+              onDonateTap: () => context.push(AppRoutes.donate),
             ),
             Expanded(
               child: _StudioStatusView(
@@ -208,7 +317,8 @@ class _ComicStudioScreenState extends ConsumerState<ComicStudioScreen> {
             storyId: widget.storyId,
             onBackTap: _handleBack,
             onRefreshTap: _refreshStory,
-            onBlueprintTap: _openBlueprintSheet,
+            onDeleteTap: _confirmAndDeleteStory,
+            onDonateTap: () => context.push(AppRoutes.donate),
           ),
           if (studioSlice.isInitialLoading)
             const Expanded(

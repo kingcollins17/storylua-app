@@ -9,6 +9,7 @@ import '../../core/extensions/context_extensions.dart';
 import '../../core/local_storage_service.dart';
 import '../../core/models/models.dart';
 import '../controllers/auth_controller.dart';
+import '../controllers/settings_controller.dart';
 
 /// Simple neo-brutalist comic settings screen for StoryLua.
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -19,13 +20,12 @@ class SettingsScreen extends ConsumerStatefulWidget {
 }
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
-  bool _soundEffects = true;
-  bool _haptics = true;
-  bool _autoSaveDrafts = true;
-
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authControllerProvider);
+    final settingsState =
+        ref.watch(settingsControllerProvider).value ?? const SettingsState();
+    final settingsNotifier = ref.read(settingsControllerProvider.notifier);
     final User? user = authState.value?..toJson().debugLog();
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final Color borderColor =
@@ -178,26 +178,24 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     icon: Icons.volume_up_outlined,
                     iconColor: AppColors.comicCoral,
                     title: 'Sound Effects',
-                    value: _soundEffects,
-                    onChanged: (bool val) =>
-                        setState(() => _soundEffects = val),
+                    value: settingsState.soundEffects,
+                    onChanged: settingsNotifier.setSoundEffects,
                   ),
                   const SizedBox(height: 10),
                   _SettingsToggleTile(
                     icon: Icons.vibration_rounded,
                     iconColor: AppColors.comicPurple,
                     title: 'Haptic Feedback',
-                    value: _haptics,
-                    onChanged: (bool val) => setState(() => _haptics = val),
+                    value: settingsState.haptics,
+                    onChanged: settingsNotifier.setHaptics,
                   ),
                   const SizedBox(height: 10),
                   _SettingsToggleTile(
                     icon: Icons.save_outlined,
                     iconColor: AppColors.comicTeal,
                     title: 'Auto-Save Drafts',
-                    value: _autoSaveDrafts,
-                    onChanged: (bool val) =>
-                        setState(() => _autoSaveDrafts = val),
+                    value: settingsState.autoSaveDrafts,
+                    onChanged: settingsNotifier.setAutoSaveDrafts,
                   ),
                   const SizedBox(height: 24),
                   ComicPillButton(
@@ -206,7 +204,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     backgroundColor: AppColors.comicYellow,
                     foregroundColor: AppColors.inkBlack,
                     onPressed: () async {
-                      await ref.read(localStorageServiceProvider).clear();
+                      await appStorage.clear();
+                      ref.invalidate(settingsControllerProvider);
                       if (!context.mounted) return;
                       context.showSuccessMessage('Local cache cleared!');
                     },

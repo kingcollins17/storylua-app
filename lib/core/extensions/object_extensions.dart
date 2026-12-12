@@ -4,11 +4,7 @@ import 'dart:developer' as developer;
 import 'package:flutter/foundation.dart';
 
 /// Log severity / category for [ObjectExtensions.debugLog] and [DebugCache].
-enum DebugLevel {
-  network,
-  error,
-  info,
-}
+enum DebugLevel { network, error, info }
 
 /// A single debug log entry stored in [DebugCache].
 class DebugData {
@@ -68,18 +64,12 @@ extension ObjectExtensions on Object? {
   /// Logs [formatJson] using `developer.log` and records the entry in
   /// [DebugCache].
   void debugLog({DebugLevel level = DebugLevel.info}) {
-    final String formatted = formatJson();
-    developer.log(
-      formatted,
-      name: level.name.toUpperCase(),
-    );
-    DebugCache.instance.add(
-      DebugData(
-        level: level,
-        data: this,
-        timestamp: DateTime.now(),
-      ),
-    );
+    if (kDebugMode) {
+      final String formatted = formatJson();
+      developer.log(formatted, name: level.name.toUpperCase());
+      DebugCache.instance.add(
+        DebugData(level: level, data: this, timestamp: DateTime.now()),
+      );
+    }
   }
 }
-

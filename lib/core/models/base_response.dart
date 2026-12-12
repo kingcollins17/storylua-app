@@ -19,6 +19,8 @@ class BaseResponse<T> {
 
   bool get success =>
       statusCode != null && statusCode! >= 200 && statusCode! < 300;
+  
+  bool get isSuccess => success;
 
   bool get isError => !success;
 

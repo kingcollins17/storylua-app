@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api_client.dart';
 import '../../core/models/models.dart';
+import 'auth_controller.dart';
 
 /// Identifier pair for fetching a single background AI job.
 typedef StoryAiJobKey = ({String storyId, String jobId});
@@ -18,6 +19,11 @@ const Set<String> defaultTerminalJobStatuses = <String>{
 final storyAiJobProvider =
     FutureProvider.autoDispose.family<AIJobRead, StoryAiJobKey>(
   (Ref ref, StoryAiJobKey key) async {
+    final user = await ref.watch(authControllerProvider.future);
+    if (user == null) {
+      throw Exception('Please sign in to check AI job status.');
+    }
+
     final response = await ref
         .read(apiClientProvider)
         .getStoryAiJob(key.storyId, key.jobId);

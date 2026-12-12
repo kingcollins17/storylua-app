@@ -7,20 +7,22 @@ import '../../controllers/comic_studio_controller.dart';
 import '../../controllers/comic_studio_state.dart';
 
 /// Top bar for Comic Studio showing navigation, AI status tag, refresh, and
-/// blueprint sheet trigger.
+/// donate action.
 class StudioTopBar extends ConsumerWidget {
   const StudioTopBar({
     super.key,
     required this.storyId,
     required this.onBackTap,
     required this.onRefreshTap,
-    required this.onBlueprintTap,
+    this.onDeleteTap,
+    this.onDonateTap,
   });
 
   final String storyId;
   final VoidCallback onBackTap;
   final VoidCallback onRefreshTap;
-  final VoidCallback onBlueprintTap;
+  final VoidCallback? onDeleteTap;
+  final VoidCallback? onDonateTap;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -61,12 +63,12 @@ class StudioTopBar extends ConsumerWidget {
                 color: AppColors.inkBlack,
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 10),
             Expanded(
               child: ComicPanel(
                 color: AppColors.comicYellow,
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 shadowOffset: const Offset(3, 3),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -75,13 +77,13 @@ class StudioTopBar extends ConsumerWidget {
                       child: Text(
                         'Comic Studio',
                         overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
                               color: AppColors.inkBlack,
                               fontWeight: FontWeight.w900,
                             ),
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 6),
                     ComicRibbonTag(
                       label: status.isSending ? 'INKING...' : 'AI READY',
                       backgroundColor: status.isSending
@@ -92,7 +94,7 @@ class StudioTopBar extends ConsumerWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 6),
             _CircleActionButton(
               icon: status.isRefreshing
                   ? Icons.hourglass_top_rounded
@@ -100,12 +102,24 @@ class StudioTopBar extends ConsumerWidget {
               onTap: status.isRefreshing ? null : onRefreshTap,
               tooltip: 'Refresh story',
             ),
-            const SizedBox(width: 8),
-            _CircleActionButton(
-              icon: Icons.view_quilt_outlined,
-              onTap: onBlueprintTap,
-              tooltip: 'Inspect blueprint',
-            ),
+            if (onDeleteTap != null) ...<Widget>[
+              const SizedBox(width: 6),
+              _CircleActionButton(
+                icon: Icons.delete_outline_rounded,
+                iconColor: AppColors.comicRed,
+                onTap: status.isRefreshing ? null : onDeleteTap,
+                tooltip: 'Delete story',
+              ),
+            ],
+            if (onDonateTap != null) ...<Widget>[
+              const SizedBox(width: 6),
+              _CircleActionButton(
+                icon: Icons.favorite_rounded,
+                iconColor: AppColors.comicRed,
+                onTap: onDonateTap,
+                tooltip: 'Support & Donate',
+              ),
+            ],
           ],
         ),
       ),
@@ -118,11 +132,13 @@ class _CircleActionButton extends StatelessWidget {
     required this.icon,
     required this.onTap,
     required this.tooltip,
+    this.iconColor = AppColors.inkBlack,
   });
 
   final IconData icon;
   final VoidCallback? onTap;
   final String tooltip;
+  final Color iconColor;
 
   @override
   Widget build(BuildContext context) {
@@ -134,8 +150,8 @@ class _CircleActionButton extends StatelessWidget {
         builder: (context, isPressed) => AnimatedContainer(
           duration: const Duration(milliseconds: 70),
           curve: Curves.easeOut,
-          width: 38,
-          height: 38,
+          width: 34,
+          height: 34,
           decoration: BoxDecoration(
             color: AppColors.panelSurface,
             shape: BoxShape.circle,
@@ -150,7 +166,7 @@ class _CircleActionButton extends StatelessWidget {
           child: Icon(
             icon,
             size: 20,
-            color: AppColors.inkBlack,
+            color: iconColor,
           ),
         ),
       ),
@@ -197,46 +213,68 @@ class BlueprintStatusStrip extends ConsumerWidget {
     final Color borderColor =
         isDark ? AppColors.chalkWhite : AppColors.inkBlack;
 
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        decoration: BoxDecoration(
-          color: bg,
-          border: Border(
-            bottom: BorderSide(color: borderColor, width: 2),
-          ),
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      decoration: BoxDecoration(
+        color: bg,
+        border: Border(
+          bottom: BorderSide(color: borderColor, width: 2),
         ),
-        child: Row(
-          children: <Widget>[
-            const Icon(
+      ),
+      child: Row(
+        children: <Widget>[
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: AppColors.comicRed,
+              border: Border.all(color: AppColors.inkBlack, width: 2),
+            ),
+            child: const Icon(
               Icons.auto_stories_rounded,
               size: 18,
-              color: AppColors.comicRed,
+              color: AppColors.panelSurface,
             ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                '${summary.title}  •  ${summary.characterCount} chars  •  '
-                '${summary.panelCount} panels',
-                style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Text(
+                  summary.title,
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w900,
+                      ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 1),
+                Text(
+                  '${summary.characterCount} chars  •  ${summary.panelCount} panels',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
             ),
-            const SizedBox(width: 8),
-            Text(
-              'Inspect',
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    fontWeight: FontWeight.w900,
-                    decoration: TextDecoration.underline,
-                  ),
-            ),
-          ],
-        ),
+          ),
+          const SizedBox(width: 10),
+          ComicPillButton(
+            label: 'View Blueprint',
+            icon: Icons.view_quilt_rounded,
+            backgroundColor: AppColors.comicYellow,
+            foregroundColor: AppColors.inkBlack,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            fontSize: 12,
+            shadowOffset: const Offset(2, 2),
+            onPressed: onTap,
+          ),
+        ],
       ),
     );
   }

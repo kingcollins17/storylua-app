@@ -1,12 +1,12 @@
 flutter_native_splash:
   color: "#4E9F8E"
   color_dark: "#12131A"
-  image: "assets/storylua_logo.png"
+  image: "assets/storylua_logo_bg.png"
 
   android_12:
     color: "#4E9F8E"
     color_dark: "#12131A"
-    image: "assets/storylua_logo.png"
+    image: "assets/storylua_logo_bg.png"
     icon_background_color: "#4E9F8E"
     icon_background_color_dark: "#12131A"
 

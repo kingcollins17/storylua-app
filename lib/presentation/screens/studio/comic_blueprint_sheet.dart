@@ -28,6 +28,8 @@ class _ComicBlueprintSheetState extends ConsumerState<ComicBlueprintSheet> {
   final ComicPdfExportService _pdfExportService = ComicPdfExportService();
   String? _renderingSceneId;
   String? _generatingCharacterId;
+  String? _deletingCharacterId;
+  String? _deletingSceneId;
   bool _isExportingPdf = false;
 
   Future<void> _handleExportPdf(
@@ -220,6 +222,182 @@ class _ComicBlueprintSheetState extends ConsumerState<ComicBlueprintSheet> {
     }
   }
 
+  Future<bool> _confirmDelete({
+    required String title,
+    required String message,
+  }) async {
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          child: ComicPanel(
+            padding: const EdgeInsets.all(18),
+            shadowOffset: const Offset(5, 5),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: AppColors.comicRed,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: AppColors.inkBlack, width: 2),
+                      ),
+                      child: const Icon(
+                        Icons.delete_outline_rounded,
+                        size: 18,
+                        color: AppColors.panelSurface,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        title,
+                        style: Theme.of(dialogContext)
+                            .textTheme
+                            .titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w900),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  message,
+                  style: Theme.of(dialogContext).textTheme.bodyMedium,
+                ),
+                const SizedBox(height: 18),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: <Widget>[
+                    ComicPillButton(
+                      label: 'Cancel',
+                      backgroundColor: AppColors.panelSurface,
+                      foregroundColor: AppColors.inkBlack,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 8,
+                      ),
+                      fontSize: 13,
+                      shadowOffset: const Offset(2, 2),
+                      onPressed: () => Navigator.of(dialogContext).pop(false),
+                    ),
+                    const SizedBox(width: 10),
+                    ComicPillButton(
+                      label: 'Delete',
+                      backgroundColor: AppColors.comicRed,
+                      foregroundColor: AppColors.panelSurface,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 8,
+                      ),
+                      fontSize: 13,
+                      shadowOffset: const Offset(2, 2),
+                      onPressed: () => Navigator.of(dialogContext).pop(true),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    return confirmed ?? false;
+  }
+
+  Future<void> _handleDeleteCharacter(CharacterRead character) async {
+    final String? characterId = character.id;
+    if (characterId == null || characterId.isEmpty) {
+      context.showComicToast(message: 'Character ID is missing.');
+      return;
+    }
+
+    final String name = _characterTitle(character);
+    final bool confirmed = await _confirmDelete(
+      title: 'Delete Character?',
+      message:
+          'Remove "$name" and all of its references and assets? This cannot be undone.',
+    );
+    if (!confirmed || !mounted) return;
+
+    setState(() => _deletingCharacterId = characterId);
+    try {
+      await ref
+          .read(comicStudioControllerProvider(widget.storyId).notifier)
+          .deleteCharacter(
+        characterId: characterId,
+        onSuccess: () {
+          if (!mounted) return;
+          context.showComicToast(
+            message: 'Deleted "$name".',
+            type: ComicMessageType.success,
+          );
+        },
+        onError: (Object error) {
+          if (!mounted) return;
+          context.showComicFlushbar(
+            message: error.toString(),
+            type: ComicMessageType.error,
+          );
+        },
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _deletingCharacterId = null);
+      }
+    }
+  }
+
+  Future<void> _handleDeleteScene(SceneRead scene) async {
+    final String? sceneId = scene.id;
+    if (sceneId == null || sceneId.isEmpty) {
+      context.showComicToast(message: 'Scene ID is missing.');
+      return;
+    }
+
+    final String title = _sceneTitle(scene);
+    final bool confirmed = await _confirmDelete(
+      title: 'Delete Scene?',
+      message:
+          'Remove "$title" and all its comic page, panels, storyboards, and assets? This cannot be undone.',
+    );
+    if (!confirmed || !mounted) return;
+
+    setState(() => _deletingSceneId = sceneId);
+    try {
+      await ref
+          .read(comicStudioControllerProvider(widget.storyId).notifier)
+          .deleteScene(
+        sceneId: sceneId,
+        onSuccess: () {
+          if (!mounted) return;
+          context.showComicToast(
+            message: 'Deleted "$title".',
+            type: ComicMessageType.success,
+          );
+        },
+        onError: (Object error) {
+          if (!mounted) return;
+          context.showComicFlushbar(
+            message: error.toString(),
+            type: ComicMessageType.error,
+          );
+        },
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _deletingSceneId = null);
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final ({
@@ -343,15 +521,21 @@ class _ComicBlueprintSheetState extends ConsumerState<ComicBlueprintSheet> {
                         studioSlice.isGeneratingReference &&
                             _generatingCharacterId != null &&
                             _generatingCharacterId == character.id;
+                    final bool isThisDeleting =
+                        _deletingCharacterId != null &&
+                            _deletingCharacterId == character.id;
                     return _CharacterBlueprintChip(
                       character: character,
                       label: _characterTitle(character),
                       referenceUrl: referenceUrl,
                       isGenerating: isThisGenerating,
-                      isDisabled: studioSlice.isGeneratingReference &&
-                          !isThisGenerating &&
-                          referenceUrl == null,
+                      isDeleting: isThisDeleting,
+                      isDisabled: isThisDeleting ||
+                          (studioSlice.isGeneratingReference &&
+                              !isThisGenerating &&
+                              referenceUrl == null),
                       onTap: () => _handleCharacterTap(character),
+                      onDelete: () => _handleDeleteCharacter(character),
                     );
                   }).toList(),
                 ),
@@ -383,15 +567,19 @@ class _ComicBlueprintSheetState extends ConsumerState<ComicBlueprintSheet> {
                       studioSlice.isRenderingPage &&
                           _renderingSceneId != null &&
                           _renderingSceneId == scene.id;
+                  final bool isThisSceneDeleting =
+                      _deletingSceneId != null && _deletingSceneId == scene.id;
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 8),
                     child: _SceneBlueprintRow(
                       scene: scene,
                       sceneTitle: _sceneTitle(scene),
                       isRendering: isThisSceneRendering,
-                      isDisabled:
-                          studioSlice.isRenderingPage && !isThisSceneRendering,
+                      isDeleting: isThisSceneDeleting,
+                      isDisabled: isThisSceneDeleting ||
+                          (studioSlice.isRenderingPage && !isThisSceneRendering),
                       onTap: () => _handleSceneTap(scene),
+                      onDelete: () => _handleDeleteScene(scene),
                     ),
                   );
                 }),
@@ -418,15 +606,19 @@ class _SceneBlueprintRow extends StatelessWidget {
     required this.scene,
     required this.sceneTitle,
     required this.isRendering,
+    required this.isDeleting,
     required this.isDisabled,
     required this.onTap,
+    required this.onDelete,
   });
 
   final SceneRead scene;
   final String sceneTitle;
   final bool isRendering;
+  final bool isDeleting;
   final bool isDisabled;
   final VoidCallback onTap;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -543,6 +735,25 @@ class _SceneBlueprintRow extends StatelessWidget {
               foregroundColor:
                   hasPage ? colorScheme.onPrimary : AppColors.inkBlack,
             ),
+            const SizedBox(width: 8),
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: isDeleting ? null : onDelete,
+              child: Padding(
+                padding: const EdgeInsets.all(4),
+                child: isDeleting
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(
+                        Icons.delete_outline_rounded,
+                        size: 18,
+                        color: AppColors.comicRed,
+                      ),
+              ),
+            ),
           ],
         ),
       ),
@@ -556,16 +767,20 @@ class _CharacterBlueprintChip extends StatelessWidget {
     required this.label,
     required this.referenceUrl,
     required this.isGenerating,
+    required this.isDeleting,
     required this.isDisabled,
     required this.onTap,
+    required this.onDelete,
   });
 
   final CharacterRead character;
   final String label;
   final String? referenceUrl;
   final bool isGenerating;
+  final bool isDeleting;
   final bool isDisabled;
   final VoidCallback onTap;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -660,6 +875,25 @@ class _CharacterBlueprintChip extends StatelessWidget {
                   ),
                 ),
               ],
+            ),
+            const SizedBox(width: 6),
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: isDeleting ? null : onDelete,
+              child: Padding(
+                padding: const EdgeInsets.all(2),
+                child: isDeleting
+                    ? const SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(
+                        Icons.delete_outline_rounded,
+                        size: 16,
+                        color: AppColors.comicRed,
+                      ),
+              ),
             ),
           ],
         ),

@@ -90,12 +90,26 @@ abstract class ApiClient {
     @Body() CharacterReferenceGenerateRequest request,
   );
 
+  /// Deletes a character and all its references and assets.
+  @DELETE('/stories/{story_id}/characters/{character_id}')
+  Future<BaseResponse<dynamic>> deleteCharacter(
+    @Path('story_id') String storyId,
+    @Path('character_id') String characterId,
+  );
+
   /// Renders a comic page for a story scene.
   @POST('/stories/{story_id}/scenes/{scene_id}/page/render')
   Future<BaseResponse<ComicPageFull>> renderComicPage(
     @Path('story_id') String storyId,
     @Path('scene_id') String sceneId,
     @Body() ComicPageRenderRequest request,
+  );
+
+  /// Deletes a scene and all its comic page, panels, storyboards, and assets.
+  @DELETE('/stories/{story_id}/scenes/{scene_id}')
+  Future<BaseResponse<dynamic>> deleteScene(
+    @Path('story_id') String storyId,
+    @Path('scene_id') String sceneId,
   );
 
   /// Fetches the current status, output payload, or error of a background AI job.
