@@ -65,5 +65,6 @@ class StoriesController extends AsyncNotifier<List<StoryBrief>> {
 final storiesControllerProvider =
     AsyncNotifierProvider<StoriesController, List<StoryBrief>>(
   StoriesController.new,
+  retry: (_, __) => null
 );
 

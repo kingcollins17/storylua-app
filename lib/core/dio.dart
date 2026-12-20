@@ -83,6 +83,8 @@ final Provider<Dio> dioProvider = Provider<Dio>((Ref ref) {
     BaseOptions(
       baseUrl: 'https://storylua-api.onrender.com/api/v1',
       validateStatus: (_) => true,
+      connectTimeout: Duration(seconds: 60),
+      
       headers: <String, dynamic>{
         'Content-Type': 'application/json',
         'Accept': 'application/json',
