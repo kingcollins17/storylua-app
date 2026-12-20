@@ -26,10 +26,6 @@ extension DioLoggingExtension on Dio {
         },
         onResponse:
             (Response<dynamic> response, ResponseInterceptorHandler handler) {
-              // Pass the status code to the response body if its a map
-              if (response.data is Map) {
-                response.data['statusCode'] = response.statusCode;
-              }
               <String, dynamic>{
                 'type': 'RESPONSE',
                 'method': response.requestOptions.method,
@@ -75,6 +71,24 @@ extension DioLoggingExtension on Dio {
     );
     return this;
   }
+
+  /// Attaches an [InterceptorsWrapper] that injects the HTTP status code into
+  /// map response bodies.
+  Dio withResponseStatusCode() {
+    interceptors.add(
+      InterceptorsWrapper(
+        onResponse:
+            (Response<dynamic> response, ResponseInterceptorHandler handler) {
+              // Pass the status code to the response body if it's a map
+              if (response.data is Map) {
+                response.data['statusCode'] = response.statusCode;
+              }
+              handler.next(response);
+            },
+      ),
+    );
+    return this;
+  }
 }
 
 /// Riverpod provider for the shared [Dio] HTTP client.
@@ -90,7 +104,7 @@ final Provider<Dio> dioProvider = Provider<Dio>((Ref ref) {
         'Accept': 'application/json',
       },
     ),
-  ).withAuthToken(appStorage);
+  ).withAuthToken(appStorage).withResponseStatusCode();
   if (kDebugMode) {
     dio.withDebugLogging();
   }

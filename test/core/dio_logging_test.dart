@@ -58,5 +58,25 @@ void main() {
     expect((responseEntry.data as Map<String, dynamic>)['type'], 'RESPONSE');
     expect((responseEntry.data as Map<String, dynamic>)['statusCode'], 200);
   });
+
+  test('withResponseStatusCode injects statusCode into map responses', () async {
+    final Dio dio = Dio(BaseOptions(baseUrl: 'https://example.com'))
+      ..httpClientAdapter = _StubHttpClientAdapter(
+        (RequestOptions _) => ResponseBody.fromString(
+          jsonEncode(<String, dynamic>{'ok': true}),
+          201,
+          headers: <String, List<String>>{
+            Headers.contentTypeHeader: <String>[Headers.jsonContentType],
+          },
+        ),
+      )
+      ..withResponseStatusCode();
+
+    final Response<Map<String, dynamic>> response =
+        await dio.get<Map<String, dynamic>>('/items');
+
+    expect(response.data?['ok'], isTrue);
+    expect(response.data?['statusCode'], 201);
+  });
 }
 
